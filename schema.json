@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "USHealthcareLicensingJurisdiction",
+  "type": "object",
+  "required": [
+    "state_abbr",
+    "state_name",
+    "slug",
+    "data_status",
+    "boards",
+    "compacts",
+    "np_practice_authority",
+    "rovn_guide_urls"
+  ],
+  "properties": {
+    "state_abbr": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "state_name": {
+      "type": "string",
+      "minLength": 2
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z-]+$"
+    },
+    "data_status": {
+      "type": "string",
+      "enum": [
+        "verified_from_3172",
+        "awaiting_3172_export"
+      ]
+    },
+    "last_verified_utc": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "boards": {
+      "type": "object",
+      "required": [
+        "nursing_bon_url",
+        "cna_registry_url",
+        "medical_md_url",
+        "osteopathic_do_url",
+        "pharmacy_url"
+      ],
+      "properties": {
+        "nursing_bon_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nursys_participating": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "cna_registry_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "medical_md_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "osteopathic_do_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pharmacy_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "compacts": {
+      "type": "object",
+      "properties": {
+        "nlc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "imlc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "aprn_compact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pa_compact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "psypact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pt_compact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ot_compact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "np_practice_authority": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "full",
+        "reduced",
+        "restricted",
+        null
+      ]
+    },
+    "rovn_guide_urls": {
+      "type": "object",
+      "properties": {
+        "buyer_hub": {
+          "type": "string"
+        },
+        "cna_registry": {
+          "type": "string"
+        },
+        "rn_verification": {
+          "type": "string"
+        },
+        "physician_and_app": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
