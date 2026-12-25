@@ -1,0 +1,236 @@
+{
+  "about": [
+    "Read by scripts/check_links.py. Hosts ending in .gov, .mil or state.xx.us need no entry. Every other host needs one here, with a reason.",
+    "official_hosts: non-government names that a government source points to for the listed states. Exact host only: www. is implied, other subdomains are not. If the board has a government address, use that in the data file instead of adding an entry.",
+    "publisher_hosts: the publisher's own guide pages. They are checked, but they can never stand in for an official source in the boards section.",
+    "denied_hosts: hosts that can never pass, subdomains included. ncnar.org is also fixed in the code, so removing it here changes nothing.",
+    "waf_gated_urls: exact links that a person opened in a browser and confirmed, on hosts that refuse automated requests. Fields: url, reason, declared_on.",
+    "url_overrides: exact links whose page does not use the default words. Fields: url, reason, identity_any, terms_any. An override changes which words are required. It cannot switch the check off.",
+    "pinned_documents: PDFs whose text cannot be read by the checker and that a person opened and confirmed. Fields: url, reason, sha256, confirmed_on. The live report prints the SHA-256. If the document changes, the link fails until it is confirmed again.",
+    "The evidence pages were read through a search index on 2026-12-25, not opened live."
+  ],
+  "official_hosts": [
+    {
+      "host": "azbn.boardsofnursing.org",
+      "states": [
+        "AZ"
+      ],
+      "reason": "Arizona State Board of Nursing verification portal for nursing assistant credentials. The board's page sends nursing assistant lookups to a separate portal, and the portal is indexed as Arizona Nurse Aide Registry. The host name itself was not visible in the indexed text of the board's page, so confirm it by following the link there.",
+      "evidence": [
+        "https://azbn.gov/licenses-and-certifications/primary-source-verification"
+      ]
+    },
+    {
+      "host": "cna365.examroom.ai",
+      "states": [
+        "DC"
+      ],
+      "reason": "Nurse aide registry lookup run by Credentia. DC Health says it contracts with Credentia for the registry, and Credentia's DC handbook gives this address. DC Health's own page was not seen naming this host.",
+      "evidence": [
+        "https://dchealth.dc.gov/service/certified-nurse-aide",
+        "https://kb-dc.credentia.com/en/article/faq-frequently-asked-questions"
+      ]
+    },
+    {
+      "host": "credentia.com",
+      "states": [
+        "PA",
+        "SC",
+        "TN"
+      ],
+      "reason": "Contracted nurse aide registry operator. The Pennsylvania Department of Health contracts with Credentia for daily registry management, the South Carolina Department of Health and Human Services page covers the registry it hosts, and the Tennessee Health Facilities Commission names it as the registry vendor from June 1, 2026.",
+      "evidence": [
+        "https://www.pa.gov/agencies/health/business-registration-and-regulation/nurse-aide",
+        "https://www.scdhhs.gov/resources/programs-and-initiatives/long-term-living/nursing-facilities/nurse-aide",
+        "https://www.tn.gov/hfc/division-of-licensure-and-regulation/nurse-aide-information.html"
+      ]
+    },
+    {
+      "host": "dhp.virginiainteractive.org",
+      "states": [
+        "VA"
+      ],
+      "reason": "License Lookup of the Virginia Department of Health Professions. The department's guidance document 76-35 gives this address.",
+      "evidence": [
+        "https://dhp.es.virginia.gov/media/dhpweb/docs/guidance/76-35.pdf"
+      ]
+    },
+    {
+      "host": "ksdadsv7prod.glsuite.us",
+      "states": [
+        "KS"
+      ],
+      "reason": "Kansas Nurse Aide Registry search, on a vendor host. The Kansas Department for Aging and Disability Services runs the registry and links to it, and this host is indexed as the search page. No government page was seen giving the host name, so confirm it by following the link there.",
+      "evidence": [
+        "https://www.kdads.ks.gov/licensing-policy/health-occupations-credentialing"
+      ]
+    },
+    {
+      "host": "ncbon.com",
+      "states": [
+        "NC"
+      ],
+      "reason": "North Carolina Board of Nursing. The Secretary of State's licensing board page lists this as the board's website.",
+      "evidence": [
+        "https://www.sosnc.gov/divisions/licensing_boards/nursing"
+      ]
+    },
+    {
+      "host": "ncmedboard.org",
+      "states": [
+        "NC"
+      ],
+      "reason": "North Carolina Medical Board. The Secretary of State publishes a page for the board among the state's licensing boards.",
+      "evidence": [
+        "https://sosnc.gov/divisions/licensing_boards/medical"
+      ]
+    },
+    {
+      "host": "ndbom.org",
+      "states": [
+        "ND"
+      ],
+      "reason": "North Dakota Board of Medicine. The board's rulemaking notice on the legislature's site gives this as its website.",
+      "evidence": [
+        "https://ndlegis.gov/files/rule-changes/notices/bom120623notice.pdf"
+      ]
+    },
+    {
+      "host": "ndbon.org",
+      "states": [
+        "ND"
+      ],
+      "reason": "North Dakota Board of Nursing. The board's rulemaking notices on the legislature's site give this as its website.",
+      "evidence": [
+        "https://ndlegis.gov/files/rule-changes/notices/bon102419notice.pdf"
+      ]
+    },
+    {
+      "host": "nevadanursingboard.org",
+      "states": [
+        "NV"
+      ],
+      "reason": "Nevada State Board of Nursing. The 2025 Nevada Legislative Manual directory lists this as the board's website.",
+      "evidence": [
+        "https://www.leg.state.nv.us/Division/Research/Documents/2025LegManual_Directory.pdf"
+      ]
+    },
+    {
+      "host": "nm.tmutest.com",
+      "states": [
+        "NM"
+      ],
+      "reason": "Nurse aide registry of the New Mexico Health Care Authority. The Authority's page gives this address as the registry website since July 1, 2024.",
+      "evidence": [
+        "https://www.hca.nm.gov/certified-nurse-aide-registry/"
+      ]
+    },
+    {
+      "host": "nvbn.boardsofnursing.org",
+      "states": [
+        "NV"
+      ],
+      "reason": "Nevada Nurse Portal of the Nevada State Board of Nursing. The board's FAQ names the portal and its web verification system, and the host is indexed as that portal. No government page was seen giving the host name, so confirm it by following the link from the board's site.",
+      "evidence": [
+        "https://nevadanursingboard.org/wp-content/uploads/2025/11/General-FAQs.pdf"
+      ]
+    },
+    {
+      "host": "ohflac.wvdhhr.org",
+      "states": [
+        "WV"
+      ],
+      "reason": "West Virginia Office of Health Facility Licensure and Certification. The state background check page sends nurse aide questions to the registry at this host.",
+      "evidence": [
+        "https://bss.wv.gov/background-checks"
+      ]
+    },
+    {
+      "host": "osbn.boardsofnursing.org",
+      "states": [
+        "OR"
+      ],
+      "reason": "License lookup of the Oregon State Board of Nursing. The board's primary source verification page names this address.",
+      "evidence": [
+        "https://www.oregon.gov/osbn/Pages/Primary_Source_Verification.aspx"
+      ]
+    },
+    {
+      "host": "publications.tnsosfiles.com",
+      "states": [
+        "TN"
+      ],
+      "reason": "Official compilation of Tennessee rules, published by the Secretary of State's Division of Publications.",
+      "evidence": [
+        "https://sos.tn.gov/publications/services/file-rules-and-notices"
+      ]
+    },
+    {
+      "host": "registry.prometric.com",
+      "states": [
+        "CT",
+        "DE",
+        "HI",
+        "ID",
+        "NY"
+      ],
+      "reason": "Contracted nurse aide registry host. Each state's health or licensing agency says that Prometric manages or hosts its registry lookup.",
+      "evidence": [
+        "https://portal.ct.gov/dph/practitioner-licensing--investigations/nurseaide/nurse-aide-registration",
+        "https://dhss.delaware.gov/dhcq/dhcq/cna-registry/",
+        "https://cca.hawaii.gov/pvl/programs/nurse/",
+        "https://healthandwelfare.idaho.gov/providers/certified-nurse-assistant/about-certified-nurse-assistant-registry",
+        "https://www.health.ny.gov/health_care/consumer_information/nurse_aide_registry/using_the_nurse_aide_registry.htm"
+      ]
+    },
+    {
+      "host": "sdbon.org",
+      "states": [
+        "SD"
+      ],
+      "reason": "South Dakota Board of Nursing. The state services directory lists this as the board's website.",
+      "evidence": [
+        "https://dakotaathome.sd.gov/search/8df59421-8294-5573-bafe-8241d6ccb718"
+      ]
+    },
+    {
+      "host": "sduap.org",
+      "states": [
+        "SD"
+      ],
+      "reason": "Nurse aide and medication aide verification site of the South Dakota Board of Nursing. The board's nursing assistant pages send employers to its verification site. The host name itself was not visible in the indexed text, so confirm it by following the link there.",
+      "evidence": [
+        "https://www.sdbon.org/NursingAssistants/Index.asp"
+      ]
+    },
+    {
+      "host": "wvbdosteo.org",
+      "states": [
+        "WV"
+      ],
+      "reason": "West Virginia Board of Osteopathic Medicine. The state Board of Medicine sends osteopathic applicants to this address.",
+      "evidence": [
+        "https://wvbom.wv.gov/practitioners/MD/"
+      ]
+    }
+  ],
+  "publisher_hosts": [
+    {
+      "host": "rovn.to",
+      "fields": [
+        "rovn_guide_urls"
+      ],
+      "max_connections": 6,
+      "reason": "The publisher's own state guide pages, linked from rovn_guide_urls. Not an official source."
+    }
+  ],
+  "denied_hosts": [
+    {
+      "host": "ncnar.org",
+      "reason": "Former North Carolina nurse aide registry domain. It answered HTTP 200 while serving unrelated content. The state registry is published under ncdhhs.gov."
+    }
+  ],
+  "waf_gated_urls": [],
+  "url_overrides": [],
+  "pinned_documents": []
+}

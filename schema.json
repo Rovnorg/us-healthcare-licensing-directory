@@ -1,164 +1,622 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "USHealthcareLicensingJurisdiction",
+  "$id": "https://raw.githubusercontent.com/Rovnorg/us-healthcare-licensing-directory/main/schema.json",
+  "title": "US healthcare licensing directory",
+  "description": "Schema 2.0.0. The whole data file, not one row.",
   "type": "object",
+  "additionalProperties": false,
   "required": [
-    "state_abbr",
-    "state_name",
-    "slug",
-    "data_status",
-    "boards",
-    "compacts",
-    "np_practice_authority",
-    "rovn_guide_urls"
+    "schema_version",
+    "license",
+    "publisher",
+    "notice",
+    "review_method",
+    "last_exported_utc",
+    "jurisdiction_count",
+    "dedicated_cna_urls_count",
+    "jurisdictions"
   ],
   "properties": {
-    "state_abbr": {
+    "schema_version": {
       "type": "string",
-      "pattern": "^[A-Z]{2}$"
+      "enum": [
+        "2.0.0"
+      ]
     },
-    "state_name": {
+    "license": {
+      "type": "string",
+      "enum": [
+        "MIT"
+      ]
+    },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "url"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$"
+        }
+      }
+    },
+    "notice": {
       "type": "string",
       "minLength": 2
     },
-    "slug": {
+    "review_method": {
       "type": "string",
-      "pattern": "^[a-z-]+$"
+      "minLength": 2
     },
-    "data_status": {
-      "type": "string",
-      "enum": [
-        "verified_from_3172",
-        "awaiting_3172_export"
-      ]
+    "last_exported_utc": {
+      "type": "string"
     },
-    "last_verified_utc": {
-      "type": [
-        "string",
-        "null"
-      ]
+    "jurisdiction_count": {
+      "type": "integer",
+      "minimum": 51
     },
-    "boards": {
+    "dedicated_cna_urls_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "jurisdictions": {
+      "type": "array",
+      "minItems": 51,
+      "maxItems": 51,
+      "items": {
+        "$ref": "#/$defs/jurisdiction"
+      }
+    }
+  },
+  "$defs": {
+    "jurisdiction": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
-        "nursing_bon_url",
-        "cna_registry_url",
-        "medical_md_url",
-        "osteopathic_do_url",
-        "pharmacy_url"
+        "state_abbr",
+        "state_name",
+        "slug",
+        "data_status",
+        "last_reviewed_utc",
+        "boards",
+        "nurse_aide_registry",
+        "renewal_rules",
+        "compacts",
+        "np_practice_authority",
+        "np_cpa_statute",
+        "np_transition_to_practice_hours",
+        "np_transition_note",
+        "np_source_url",
+        "np_review_status",
+        "prestart_checks",
+        "rovn_guide_urls"
       ],
       "properties": {
-        "nursing_bon_url": {
+        "state_abbr": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "state_name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z-]+$"
+        },
+        "data_status": {
+          "type": "string",
+          "enum": [
+            "reviewed"
+          ]
+        },
+        "last_reviewed_utc": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+        },
+        "boards": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nursing_bon_url",
+            "nursys_participating",
+            "cna_registry_url",
+            "cna_portal_dedicated",
+            "medical_md_url",
+            "osteopathic_do_url",
+            "pa_board_url",
+            "link_review"
+          ],
+          "properties": {
+            "nursing_bon_url": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "nursys_participating": {
+              "type": "boolean",
+              "description": "The board supplies licence data to Nursys QuickConfirm. This is separate from Nurse Licensure Compact membership."
+            },
+            "cna_registry_url": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "cna_portal_dedicated": {
+              "type": "boolean",
+              "description": "True when cna_registry_url is a nurse aide registry page or lookup, not a general board page."
+            },
+            "medical_md_url": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "osteopathic_do_url": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "pa_board_url": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "link_review": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "nursing_bon_url",
+                "cna_registry_url",
+                "medical_md_url",
+                "osteopathic_do_url",
+                "pa_board_url"
+              ],
+              "properties": {
+                "nursing_bon_url": {
+                  "$ref": "#/$defs/link_review"
+                },
+                "cna_registry_url": {
+                  "$ref": "#/$defs/link_review"
+                },
+                "medical_md_url": {
+                  "$ref": "#/$defs/link_review"
+                },
+                "osteopathic_do_url": {
+                  "$ref": "#/$defs/link_review"
+                },
+                "pa_board_url": {
+                  "$ref": "#/$defs/link_review"
+                }
+              }
+            }
+          }
+        },
+        "nurse_aide_registry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "agency",
+            "lookup_url",
+            "guidance_urls",
+            "related_lookups"
+          ],
+          "properties": {
+            "agency": {
+              "type": "string",
+              "minLength": 2
+            },
+            "lookup_url": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^https://[^\\s]+$"
+            },
+            "guidance_urls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^https://[^\\s]+$"
+              }
+            },
+            "related_lookups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "credential",
+                  "agency",
+                  "url",
+                  "note"
+                ],
+                "properties": {
+                  "credential": {
+                    "type": "string",
+                    "minLength": 2
+                  },
+                  "agency": {
+                    "type": "string",
+                    "minLength": 2
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "renewal_rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "MD",
+            "DO",
+            "NP",
+            "PA",
+            "RN",
+            "CRNA"
+          ],
+          "properties": {
+            "MD": {
+              "$ref": "#/$defs/renewal_rule"
+            },
+            "DO": {
+              "$ref": "#/$defs/renewal_rule"
+            },
+            "NP": {
+              "$ref": "#/$defs/renewal_rule"
+            },
+            "PA": {
+              "$ref": "#/$defs/renewal_rule"
+            },
+            "RN": {
+              "$ref": "#/$defs/renewal_rule"
+            },
+            "CRNA": {
+              "$ref": "#/$defs/renewal_rule"
+            }
+          }
+        },
+        "compacts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nlc",
+            "nlc_status",
+            "imlc",
+            "imlc_status",
+            "imlc_note",
+            "pt_compact",
+            "pt_compact_status"
+          ],
+          "properties": {
+            "nlc": {
+              "type": "boolean",
+              "description": "True only where multistate practice is live."
+            },
+            "nlc_status": {
+              "type": "string",
+              "enum": [
+                "NLC Compact",
+                "Non-compact",
+                "Enacted, not implemented"
+              ]
+            },
+            "imlc": {
+              "type": "boolean",
+              "description": "True only where the board issues compact licences today."
+            },
+            "imlc_status": {
+              "type": "string",
+              "enum": [
+                "member_spl_and_issuing",
+                "member_issuing_not_spl",
+                "enacted_implementation_in_process",
+                "not_member"
+              ]
+            },
+            "imlc_note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pt_compact": {
+              "type": "boolean"
+            },
+            "pt_compact_status": {
+              "type": "string",
+              "enum": [
+                "issuing",
+                "enacted_not_issuing",
+                "not_member"
+              ]
+            }
+          }
+        },
+        "np_practice_authority": {
+          "type": "string",
+          "enum": [
+            "full",
+            "reduced",
+            "restricted"
+          ]
+        },
+        "np_cpa_statute": {
+          "type": "string"
+        },
+        "np_transition_to_practice_hours": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "np_transition_note": {
+          "type": "string"
+        },
+        "np_source_url": {
           "type": [
             "string",
             "null"
+          ],
+          "pattern": "^https://[^\\s]+$"
+        },
+        "np_review_status": {
+          "type": "string",
+          "enum": [
+            "two_readers",
+            "one_reader",
+            "unverified"
+          ],
+          "description": "two_readers: two independent readers saw official text for this value. one_reader: one reader did. unverified: nobody could settle it, so treat it as a lead and not as a fact."
+        },
+        "prestart_checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/prestart_check"
+          }
+        },
+        "rovn_guide_urls": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "buyer_hub",
+            "cna_registry",
+            "rn_verification",
+            "physician_and_app"
+          ],
+          "properties": {
+            "buyer_hub": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "cna_registry": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "rn_verification": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            },
+            "physician_and_app": {
+              "type": "string",
+              "pattern": "^https://[^\\s]+$"
+            }
+          }
+        }
+      }
+    },
+    "renewal_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cycle_months",
+        "ce_period_months",
+        "required_hours",
+        "ce_basis",
+        "ce_broker_mandated",
+        "estimated_fee_usd",
+        "provenance_note",
+        "source_url",
+        "field_status"
+      ],
+      "properties": {
+        "cycle_months": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "How often the licence renews. This is not always the continuing education period."
+        },
+        "ce_period_months": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "The window over which required_hours is counted."
+        },
+        "required_hours": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "ce_basis": {
+          "type": "string",
+          "enum": [
+            "fixed_hours",
+            "one_of_several_options",
+            "national_certification",
+            "no_general_requirement",
+            "unverified"
           ]
         },
-        "nursys_participating": {
+        "ce_broker_mandated": {
           "type": [
             "boolean",
             "null"
           ]
         },
-        "cna_registry_url": {
+        "estimated_fee_usd": {
           "type": [
-            "string",
+            "number",
             "null"
-          ]
+          ],
+          "minimum": 0,
+          "description": "Renewal fee for this licence alone. The note says when a separate RN fee is also due."
         },
-        "medical_md_url": {
-          "type": [
-            "string",
-            "null"
-          ]
+        "provenance_note": {
+          "type": "string"
         },
-        "osteopathic_do_url": {
+        "source_url": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^https://[^\\s]+$"
         },
-        "pharmacy_url": {
-          "type": [
-            "string",
-            "null"
-          ]
+        "field_status": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cycle_months",
+            "required_hours",
+            "ce_broker_mandated",
+            "estimated_fee_usd"
+          ],
+          "properties": {
+            "cycle_months": {
+              "type": "string",
+              "enum": [
+                "two_readers",
+                "one_reader",
+                "unverified"
+              ],
+              "description": "two_readers: two independent readers saw official text for this value. one_reader: one reader did. unverified: nobody could settle it, so treat it as a lead and not as a fact."
+            },
+            "required_hours": {
+              "type": "string",
+              "enum": [
+                "two_readers",
+                "one_reader",
+                "unverified"
+              ],
+              "description": "two_readers: two independent readers saw official text for this value. one_reader: one reader did. unverified: nobody could settle it, so treat it as a lead and not as a fact."
+            },
+            "ce_broker_mandated": {
+              "type": "string",
+              "enum": [
+                "two_readers",
+                "one_reader",
+                "unverified"
+              ],
+              "description": "two_readers: two independent readers saw official text for this value. one_reader: one reader did. unverified: nobody could settle it, so treat it as a lead and not as a fact."
+            },
+            "estimated_fee_usd": {
+              "type": "string",
+              "enum": [
+                "two_readers",
+                "one_reader",
+                "unverified"
+              ],
+              "description": "two_readers: two independent readers saw official text for this value. one_reader: one reader did. unverified: nobody could settle it, so treat it as a lead and not as a fact."
+            }
+          }
         }
       }
     },
-    "compacts": {
+    "link_review": {
       "type": "object",
-      "properties": {
-        "nlc": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "imlc": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "aprn_compact": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "pa_compact": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "psypact": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "pt_compact": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "ot_compact": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      }
-    },
-    "np_practice_authority": {
-      "type": [
-        "string",
-        "null"
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reviewed_on"
       ],
-      "enum": [
-        "full",
-        "reduced",
-        "restricted",
-        null
-      ]
-    },
-    "rovn_guide_urls": {
-      "type": "object",
       "properties": {
-        "buyer_hub": {
-          "type": "string"
+        "status": {
+          "type": "string",
+          "enum": [
+            "indexed_official",
+            "unconfirmed",
+            "live_confirmed",
+            "waf_gated"
+          ],
+          "description": "indexed_official: seen as an official page in a search index. unconfirmed: right agency, exact page not seen. live_confirmed: the live page named the state and the subject. waf_gated: the site refuses automated requests; nothing was bypassed."
         },
-        "cna_registry": {
-          "type": "string"
+        "reviewed_on": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    },
+    "prestart_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "title",
+        "citation",
+        "agency",
+        "applies_to",
+        "summary",
+        "official_url",
+        "confidence"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "abuse_or_misconduct_registry",
+            "fingerprint_background",
+            "fair_chance_hiring"
+          ]
         },
-        "rn_verification": {
-          "type": "string"
+        "title": {
+          "type": "string",
+          "minLength": 2
         },
-        "physician_and_app": {
-          "type": "string"
+        "citation": {
+          "type": "string",
+          "minLength": 2
+        },
+        "agency": {
+          "type": "string",
+          "minLength": 2
+        },
+        "applies_to": {
+          "type": "string",
+          "minLength": 2
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 2
+        },
+        "official_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https://[^\\s]+$"
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "official_text_seen",
+            "secondary_source_only"
+          ]
         }
       }
     }
