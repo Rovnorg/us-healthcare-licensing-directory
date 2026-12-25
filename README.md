@@ -4,59 +4,131 @@ Official licensing links and rules for all 50 states and DC, in one JSON file. I
 
 Maintained by [Rōvn](https://rovn.to). Data and code are MIT licensed.
 
+## One state, in plain words
+
+This is what the file says about nurse aides in North Carolina.
+
+| Question | Answer | Status |
+|---|---|---|
+| Who runs the Nurse Aide I Registry? | The Health Care Personnel Registry Section of the state health department (NCDHHS), not the Board of Nursing. | none given |
+| Where do I check a person? | https://ncnarforms.ncdhhs.gov/verify_listings1.jsp | `indexed_official` |
+| What must happen before hire? | A covered health care facility must check the Health Care Personnel Registry and note the check in its files. N.C.G.S. 131E-256(d2). | `official_text_seen` |
+
+Some older North Carolina state pages still print the registry's former address, `www.ncnar.org`. Do not follow it. A search index shows gambling pages under that name.
+
 ## Use it
 
 ```bash
 curl -sSO https://raw.githubusercontent.com/Rovnorg/us-healthcare-licensing-directory/main/data/jurisdictions_51.json
 ```
 
+This page describes `schema_version` 2.0.0. If your copy says 1.0.0, it is the old file and still has the old North Carolina address.
+
 ```python
 import json
 
-rows = {r["state_abbr"]: r for r in json.load(open("jurisdictions_51.json"))["jurisdictions"]}
-rows["NC"]["boards"]["cna_registry_url"]
-rows["AR"]["compacts"]["imlc_status"]
-rows["CO"]["prestart_checks"][0]["citation"]
+with open("jurisdictions_51.json", encoding="utf-8") as file:
+    rows = {row["state_abbr"]: row for row in json.load(file)["jurisdictions"]}
+
+print(rows["NC"]["boards"]["cna_registry_url"])
+# https://ncnarforms.ncdhhs.gov/verify_listings1.jsp
+
+rule = rows["NC"]["renewal_rules"]["RN"]
+print(rule["required_hours"], rule["ce_basis"], rule["field_status"]["required_hours"])
+# 30 one_of_several_options two_readers
+
+for check in rows["CO"]["prestart_checks"]:
+    if check["kind"] == "abuse_or_misconduct_registry":
+        print(check["citation"], check["confidence"])
+# C.R.S. 26-3.1-111; 12 CCR 2518-1 official_text_seen
 ```
 
 The same data answers questions in Claude, ChatGPT, Cursor and other assistants through the [Rōvn healthcare operations MCP server](https://github.com/Rovnorg/healthcare-ops-mcp).
 
+## What is in a row
+
+[schema.json](schema.json) describes every field.
+
+| Field | What it holds |
+|---|---|
+| `boards` | Links to the nursing, medical, osteopathic and physician assistant boards and the nurse aide registry, with `link_review` for each |
+| `nurse_aide_registry` | Who runs the registry, other lookups and guidance pages |
+| `renewal_rules` | Renewal period, hours, fee and source for MD, DO, NP, PA, RN and CRNA |
+| `compacts` | Nurse (`nlc`), physician (`imlc`) and physical therapy (`pt_compact`) compact status |
+| `np_*` | Nurse practitioner practice authority, statute, transition hours and source |
+| `prestart_checks` | Checks some employers must do before a start, with who they apply to |
+| `rovn_guide_urls` | Rōvn's own guide pages for the state. They are not a source |
+
 ## How sure is each value
 
-Every rule carries its own review status. Read it before you rely on the number.
+Read the status before you rely on a value. These are the counts in the December 2026 file.
 
-| Status | Meaning |
-|---|---|
-| `two_readers` | Two independent readers saw official text for the value. |
-| `one_reader` | One reader saw official text for the value. |
-| `unverified` | Nobody could settle it. Treat it as a lead, not a fact. |
+**Renewal rules** carry a status for `cycle_months`, `required_hours`, `ce_broker_mandated` and `estimated_fee_usd`, in `field_status`. **Nurse practitioner rules** carry one status, `np_review_status`, with the same words. The counts are for renewal rules.
 
-Links carry a status too, in `boards.link_review`:
+| Status | Meaning | Fields |
+|---|---|---:|
+| `two_readers` | Two independent readers saw official text for the value. | 431 |
+| `one_reader` | One reader saw official text for the value. | 425 |
+| `unverified` | Nobody could settle it. Treat it as a lead, not a fact. | 368 |
 
-| Status | Meaning |
-|---|---|
-| `live_confirmed` | The live page named the state and the subject. |
-| `waf_gated` | The site refuses automated requests. Nothing was bypassed. |
-| `indexed_official` | Seen as an official page in a search index, not opened live. |
-| `unconfirmed` | Right agency, but the exact page was not seen. |
+**Board links** carry a status in `boards.link_review`. No link has been opened live yet.
 
-The December 2026 review read official text through a search index. It did not open every page live, and it is not legal advice.
+| Status | Meaning | Links |
+|---|---|---:|
+| `live_confirmed` | The live page named the state and the subject. | 0 |
+| `waf_gated` | The site refuses automated requests. Nothing was bypassed. | 0 |
+| `indexed_official` | Seen as an official page in a search index, not opened live. | 242 |
+| `unconfirmed` | The exact page was not seen, or it is not a lookup (Utah). | 13 |
+
+**Pre-start checks** carry `confidence`.
+
+| Status | Meaning | Checks |
+|---|---|---:|
+| `official_text_seen` | A reader saw the official text. | 145 |
+| `secondary_source_only` | Only another source was seen. Treat it as a lead. | 8 |
+
+**Everything else has no status.** That includes compacts, `nursys_participating`, `ce_basis`, `ce_period_months`, and the agency, lookups and guidance pages in `nurse_aide_registry`. Compacts have no source link either, so confirm them with the board or the compact commission.
+
+The December 2026 review read official text through a search index. It is not legal advice.
 
 ## Fields people misread
 
+- **`null` has two meanings in `required_hours`.** With `one_reader` or `two_readers`, official text sets no single number, so read `ce_basis` and `provenance_note`. With `unverified`, nobody could settle it. A `0` means a reader saw text that asks for no hours.
+- **`ce_basis` says how the requirement is met.** It can be a fixed number of hours, one of several options, a national certification, or no general requirement.
 - **`cycle_months` and `ce_period_months` are different.** The first is how often the license renews. The second is the window for `required_hours`. Several states use different periods for the two.
+- **Florida's `abuse_or_misconduct_registry` entry is not a search.** It records that employers cannot query the state's hotline records.
+- **`cna_portal_dedicated` includes general license searches.** It is true when the link leads to a lookup that covers nurse aides, even if it also covers other professions.
 - **`nlc` is true only where multistate practice is live.** Massachusetts has enacted the Nurse Licensure Compact but has not implemented it, so it is false there.
-- **`imlc` is true only where the board issues compact licenses today.** `imlc_status` separates full members, states that issue but cannot be a State of Principal License, and states still implementing.
+- **`imlc` is true only where the board issues compact licenses today.** `imlc_status` separates full members, states that issue but cannot be a State of Principal License, and states still implementing. `imlc_note` gives the evidence for Arkansas, where the sources disagree.
+- **`pt_compact` is false for Florida although a statute enacts it.** Section 486.112 is on the books, but the Florida Board of Physical Therapy says the state was found ineligible for membership.
 - **Nursys is not the compact.** `nursys_participating` says the board shares license data with Nursys.
 - **A nurse aide registry is usually not run by the nursing board.** `nurse_aide_registry.agency` names who runs it.
 - **North Carolina keeps three separate records.** Nurse Aide I sits with the state health department. Nurse Aide II and RN or LPN licenses sit with the Board of Nursing. See `nurse_aide_registry.related_lookups`.
+- **Utah has no confirmed lookup.** Its nurse aide link is the state rule for the registry, not a search page.
 - **A pre-start check may cover only some employers.** Read `applies_to`.
 
 ## Why links are checked by content
 
-`www.ncnar.org` was once North Carolina's nurse aide registry address. A search index now shows gambling pages under that name. A link checker that trusts HTTP 200 would pass it.
+`www.ncnar.org` was once North Carolina's nurse aide registry address. A search index now shows gambling pages under that name. A link checker that trusts a status code alone could pass it.
 
-`scripts/check_links.py` passes a link only when the final host is an official one, the page is not parked or spam, and the page names the right state and profession. It never tries to get around a firewall or a CAPTCHA. A site that refuses automated requests is reported as `waf_gated`.
+`scripts/check_links.py` passes a link only when all of this holds:
+
+- The final host is a government host, or one listed in `scripts/link_policy.json`.
+- The page shows none of the spam, parking and sale wording the checker knows, in its text, labels or link targets.
+- No redirect, page refresh or full-page frame leads to a host that is not listed, and no plainly written script does.
+- The page names the right state and subject. A title alone does not count. On a government host, at least one of the two has to be in text a visitor can see. On any other host, both do. For statutes and rules, a host the state itself runs also identifies the state.
+
+It can still be fooled. A passing link is evidence, not proof:
+
+- **Wording.** It knows a list of spam words. A careful copy that avoids them can pass, and so can words that are misspelled on purpose. It does not read images.
+- **Scripts.** It reads the scripts inside a page but never runs them, so it finds only redirects that are plainly written there. It does not open script files, and it does not decode disguised addresses.
+- **Hidden text.** It knows common ways to hide text, not all of them. It does not load external style sheets, and it does not notice text in the same color as the background or behind another box.
+
+Some good pages fail until a person looks at them. Examples are a page that builds its text with a script or keeps it in closed tabs, a page that is not in English, and an official warning that quotes spam. The report names the entry to add to `scripts/link_policy.json`.
+
+It never tries to get around a firewall or a CAPTCHA. A site that refuses automated requests is reported as `waf_gated`. A person can open such a page and record it in `scripts/link_policy.json` with a date.
+
+A dated record counts for 180 days and covers only what it names. Spam wording can be recorded only for a government host. No record covers an HTTP 404, a dead name or a link that ends on a host that is not listed.
 
 ```bash
 python scripts/validate.py                               # schema and consistency
@@ -65,7 +137,9 @@ python scripts/check_links.py --json report.json         # live check
 python -m unittest discover -s tests                     # tests
 ```
 
-Python 3.11 or later, standard library only. The live check runs every week and on each pull request that touches the data.
+Python 3.11 or later, standard library only.
+
+The live check is set to run every Monday. A pull request checks only the links it adds or changes, and the links whose entry in `scripts/link_policy.json` it changes. If the base branch has no readable copy of either file, it checks every link. GitHub turns the weekly run off after 60 days without activity in the repository, and an archived repository runs nothing. To turn it back on, open **Actions**, choose **link-check** and select **Enable workflow**. Look at the date of the last run before you rely on it.
 
 ## What changed in the December 2026 review
 
@@ -81,10 +155,12 @@ Python 3.11 or later, standard library only. The live check runs every week and 
 
 ## Cite it
 
-> Rōvn, US healthcare licensing directory, reviewed December 2026, https://github.com/Rovnorg/us-healthcare-licensing-directory
+Name the state, the field and its status, and link to the commit you read, so the value can be traced:
 
-For the rule itself, cite the official source in `source_url`, `np_source_url` or `official_url`.
+> Rōvn, US healthcare licensing directory, schema 2.0.0, exported 2026-12-25. North Carolina, `renewal_rules.RN.required_hours`, `two_readers`. https://github.com/Rovnorg/us-healthcare-licensing-directory/blob/COMMIT/data/jurisdictions_51.json
+
+Replace `COMMIT` with the commit ID. For the rule itself, cite the official source in `source_url`, `np_source_url` or `official_url`.
 
 ## Correct something
 
-Open an issue or a pull request with the official page that shows the right value. Links must be on a government host, or on a host listed in `scripts/link_policy.json` with the government page that leads to it.
+Open an issue or a pull request with the official page that shows the right value. Links must be on a government host, or on a host listed in `scripts/link_policy.json` with a government page as evidence. Five listed hosts are marked `"confirmed": false`, because no government page was seen giving their exact name. Every full report lists them until someone follows the link from the agency's page. If the repository is archived, issues and pull requests are closed.

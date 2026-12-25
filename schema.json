@@ -149,7 +149,7 @@
             },
             "cna_portal_dedicated": {
               "type": "boolean",
-              "description": "True when cna_registry_url is a nurse aide registry page or lookup, not a general board page."
+              "description": "True when cna_registry_url leads to a lookup or registry page that covers nurse aides. A general license search for all professions counts, so this does not mean the page is only for nurse aides. False when the link is not a lookup."
             },
             "medical_md_url": {
               "type": "string",
@@ -334,6 +334,7 @@
               "type": "boolean"
             },
             "pt_compact_status": {
+              "description": "not_member includes Florida. Section 486.112 of its statutes enacts the compact, but the compact's executive board found the state ineligible, so no privileges are issued there (Florida Board of Physical Therapy notice of May 20, 2024).",
               "type": "string",
               "enum": [
                 "issuing",
@@ -352,14 +353,16 @@
           ]
         },
         "np_cpa_statute": {
-          "type": "string"
+          "type": "string",
+          "minLength": 2
         },
         "np_transition_to_practice_hours": {
           "type": [
             "integer",
             "null"
           ],
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 10000
         },
         "np_transition_note": {
           "type": "string"
@@ -382,6 +385,7 @@
         },
         "prestart_checks": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "$ref": "#/$defs/prestart_check"
           }
@@ -437,6 +441,7 @@
             "null"
           ],
           "minimum": 1,
+          "maximum": 60,
           "description": "How often the licence renews. This is not always the continuing education period."
         },
         "ce_period_months": {
@@ -445,16 +450,20 @@
             "null"
           ],
           "minimum": 1,
-          "description": "The window over which required_hours is counted."
+          "maximum": 60,
+          "description": "The window over which required_hours is counted. It has no status of its own."
         },
         "required_hours": {
           "type": [
             "number",
             "null"
           ],
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 300,
+          "description": "Null with a reader status: official text sets no single number, so read ce_basis and provenance_note. Null with unverified: nobody could settle it. 0 is used only where a reader saw text that asks for no hours."
         },
         "ce_basis": {
+          "description": "How the requirement is met. fixed_hours: a set number of hours. one_of_several_options: hours are one way among others. national_certification: keeping a national certification meets it. no_general_requirement: no hours are asked of everyone. unverified: not settled.",
           "type": "string",
           "enum": [
             "fixed_hours",
@@ -476,6 +485,7 @@
             "null"
           ],
           "minimum": 0,
+          "maximum": 2000,
           "description": "Renewal fee for this licence alone. The note says when a separate RN fee is also due."
         },
         "provenance_note": {
@@ -554,7 +564,7 @@
             "live_confirmed",
             "waf_gated"
           ],
-          "description": "indexed_official: seen as an official page in a search index. unconfirmed: right agency, exact page not seen. live_confirmed: the live page named the state and the subject. waf_gated: the site refuses automated requests; nothing was bypassed."
+          "description": "indexed_official: seen as an official page in a search index. unconfirmed: right agency, but the exact page was not seen or the page is not a lookup. live_confirmed: the live page named the state and the subject. waf_gated: the site refuses automated requests; nothing was bypassed."
         },
         "reviewed_on": {
           "type": "string",
@@ -577,10 +587,11 @@
       ],
       "properties": {
         "kind": {
+          "description": "abuse_or_misconduct_registry: a state abuse or misconduct list, or a note that employers cannot query one (Florida). criminal_background: any criminal history check, with or without fingerprints; the summary says which. fair_chance_hiring: limits on asking about criminal history.",
           "type": "string",
           "enum": [
             "abuse_or_misconduct_registry",
-            "fingerprint_background",
+            "criminal_background",
             "fair_chance_hiring"
           ]
         },
@@ -612,6 +623,7 @@
           "pattern": "^https://[^\\s]+$"
         },
         "confidence": {
+          "description": "official_text_seen: a reader saw the official text. secondary_source_only: only another source was seen, so treat it as a lead.",
           "type": "string",
           "enum": [
             "official_text_seen",

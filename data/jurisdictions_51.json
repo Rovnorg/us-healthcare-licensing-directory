@@ -6,7 +6,7 @@
     "url": "https://rovn.to"
   },
   "notice": "Informational pointers only. Not legal advice, not primary source verification of any person, and not affiliated with or endorsed by CMS, HHS, NCSBN, or any state board. Confirm the current rule and the live license status with the official authority.",
-  "review_method": "Reviewed on 2026-12-25 against text of official pages as returned by a search index. Pages were not opened live unless the link report says so. Each rule field carries its own status: two_readers, one_reader, or unverified.",
+  "review_method": "Reviewed on 2026-12-25 against text of official pages as returned by a search index. Pages were not opened live. The four fields in field_status and the nurse practitioner rules carry a status: two_readers, one_reader, or unverified. Links and pre-start checks use their own labels. Compacts, Nursys, ce_basis, ce_period_months and nurse_aide_registry carry none.",
   "last_exported_utc": "2026-12-25T00:00:00Z",
   "jurisdiction_count": 51,
   "dedicated_cna_urls_count": 50,
@@ -181,7 +181,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Alaska Background Check Program",
           "citation": "AS 47.05.300 to 47.05.390; 7 AAC 10.900 to 10.990",
           "agency": "Alaska Department of Health, Background Check Program",
@@ -378,7 +378,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal history check for caretakers of children, the elderly and people with disabilities",
           "citation": "Ala. Code 38-13-3; Ala. Admin. Code ch. 660-5-46",
           "agency": "Alabama Department of Human Resources with the state law enforcement agency",
@@ -543,7 +543,7 @@
         "nlc_status": "NLC Compact",
         "imlc": true,
         "imlc_status": "member_spl_and_issuing",
-        "imlc_note": "Joined by SB 119 (2025) and went live in October 2026.",
+        "imlc_note": "Enacted by Act 269 of 2025 (SB 119). The compact commission's home page (imlcc.com, updated December 8, 2026) lists the release 'Arkansas Goes Live - Successfully Integrated into Expedited Licensure Pathway (October 2026)'. The Arkansas State Medical Board page gives October 12, 2026 as the start date, but the copy in the search index still said not yet operational. Both were read through a search index, so confirm with the board.",
         "pt_compact": true,
         "pt_compact_status": "issuing"
       },
@@ -575,7 +575,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal history records checks for service provider applicants and employees",
           "citation": "Ark. Code Ann. 20-38-101 et seq., including 20-38-103",
           "agency": "Arkansas Department of Human Services, Division of Provider Services and Quality Assurance; Arkansas Department of Health for home health and hospice",
@@ -762,7 +762,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Fingerprint clearance card",
           "citation": "A.R.S. 36-411",
           "agency": "Arizona Department of Health Services (licensing); Arizona Department of Public Safety (card)",
@@ -949,7 +949,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal record clearance for nurse assistants",
           "citation": "Cal. Health and Safety Code 1338.5",
           "agency": "California Department of Public Health with the Department of Justice",
@@ -959,7 +959,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal record clearance for home health aides",
           "citation": "Cal. Health and Safety Code 1736.6",
           "agency": "California Department of Public Health with the Department of Justice",
@@ -969,7 +969,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Home Care Aide Registry and background check",
           "citation": "Cal. Health and Safety Code 1796.21 to 1796.24",
           "agency": "California Department of Social Services, Home Care Services Bureau",
@@ -1093,7 +1093,7 @@
         "PA": {
           "cycle_months": 24,
           "ce_period_months": null,
-          "required_hours": 0,
+          "required_hours": null,
           "ce_basis": "unverified",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 210,
@@ -1166,7 +1166,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Home care agency criminal history record check",
           "citation": "C.R.S. 25-27.5-107; 6 CCR 1011-1 Chapter 26",
           "agency": "Colorado Department of Public Health and Environment",
@@ -1176,7 +1176,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Nursing care facility criminal history check",
           "citation": "C.R.S. 25-1-124.5",
           "agency": "Colorado Department of Public Health and Environment",
@@ -1316,7 +1316,7 @@
         "RN": {
           "cycle_months": 12,
           "ce_period_months": null,
-          "required_hours": 0,
+          "required_hours": null,
           "ce_basis": "unverified",
           "ce_broker_mandated": false,
           "estimated_fee_usd": null,
@@ -1373,7 +1373,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Long-Term Care Background Search Program (ABCMS)",
           "citation": "Conn. Gen. Stat. 19a-491c",
           "agency": "Connecticut Department of Public Health",
@@ -1383,7 +1383,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Home health agency comprehensive background check",
           "citation": "Conn. Gen. Stat. 19a-491d",
           "agency": "Connecticut Department of Public Health",
@@ -1393,7 +1393,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Homemaker-companion agency comprehensive background check",
           "citation": "Conn. Gen. Stat. 20-678",
           "agency": "Connecticut Department of Consumer Protection",
@@ -1590,7 +1590,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Unlicensed personnel criminal background check",
           "citation": "D.C. Code 44-551 and 44-552; 22-B DCMR Chapter 47",
           "agency": "DC Health",
@@ -1797,7 +1797,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Background Check Center criminal history check",
           "citation": "16 Del. C. 1141 and 1145",
           "agency": "Delaware Health and Social Services, Division of Health Care Quality",
@@ -1974,7 +1974,7 @@
       "np_review_status": "one_reader",
       "prestart_checks": [
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Level 2 background screening through the Care Provider Background Screening Clearinghouse",
           "citation": "Sections 408.809, 435.06 and 435.12, Florida Statutes; Rule 59A-35.090, F.A.C.",
           "agency": "Florida Agency for Health Care Administration",
@@ -2169,7 +2169,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Georgia Long-term Care Background Check Program (GCHEXS)",
           "citation": "O.C.G.A. 31-7-350 et seq.; Ga. Comp. R. & Regs. 111-8-12",
           "agency": "Georgia Department of Community Health, Office of Inspector General",
@@ -2179,7 +2179,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Nursing home background screening, rule amended effective July 20, 2026",
           "citation": "Ga. Comp. R. & Regs. 111-8-56-.26",
           "agency": "Georgia Department of Community Health, Healthcare Facility Regulation Division",
@@ -2189,7 +2189,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Behavioral health and developmental disability facility checks, effective September 21, 2026",
           "citation": "Ga. Comp. R. & Regs. 82-15-1",
           "agency": "Georgia Department of Behavioral Health and Developmental Disabilities",
@@ -2376,7 +2376,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Fingerprint and name based checks for healthcare facility workers, amended in 2026",
           "citation": "HRS 321-15.2 and 846-2.7, as amended by HB 2576 CD1 (2026), signed as Act 42",
           "agency": "Hawaii Department of Health or its designee (Fieldprint)",
@@ -2573,7 +2573,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "State criminal history check before hire through the single contact repository",
           "citation": "Iowa Code 135C.33; 441 IAC 119.2",
           "agency": "Iowa Department of Public Safety; Iowa Department of Health and Human Services for evaluations",
@@ -2750,7 +2750,7 @@
       "np_review_status": "one_reader",
       "prestart_checks": [
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Department of Health and Welfare fingerprint background check, moved into statute in 2026",
           "citation": "Idaho Code 56-2701 to 56-2706 (added 2026, ch. 220, House Bill 494); IDAPA 16.05.06",
           "agency": "Idaho Department of Health and Welfare, Background Check Unit",
@@ -2957,7 +2957,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Livescan fingerprint check after a conditional offer",
           "citation": "225 ILCS 46/33; 77 Ill. Adm. Code 955.165",
           "agency": "Illinois Department of Public Health; Illinois State Police",
@@ -3043,7 +3043,7 @@
         "MD": {
           "cycle_months": 24,
           "ce_period_months": null,
-          "required_hours": 0,
+          "required_hours": null,
           "ce_basis": "unverified",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 200,
@@ -3059,7 +3059,7 @@
         "DO": {
           "cycle_months": 24,
           "ce_period_months": null,
-          "required_hours": 0,
+          "required_hours": null,
           "ce_basis": "unverified",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 200,
@@ -3164,7 +3164,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Limited criminal history for facility aides and other unlicensed employees",
           "citation": "IC 16-28-13-4",
           "agency": "Indiana central repository for criminal history information (Indiana State Police)",
@@ -3174,7 +3174,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "National or expanded criminal history check for home health and personal services staff",
           "citation": "IC 16-27-2-4 and IC 16-27-2-5",
           "agency": "Indiana Department of Health",
@@ -3361,7 +3361,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal record check with a 60 day provisional period",
           "citation": "K.S.A. 39-970 and K.S.A. 65-5117; K.S.A. 39-2009 for home and community based services",
           "agency": "Kansas Department for Aging and Disability Services, Criminal Record Check Program",
@@ -3548,7 +3548,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "State conviction check for direct care staff",
           "citation": "KRS 216.789",
           "agency": "Kentucky Justice and Public Safety Cabinet",
@@ -3558,7 +3558,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "KARES fingerprint supported check, voluntary for employers",
           "citation": "906 KAR 1:190",
           "agency": "Kentucky Cabinet for Health and Family Services, Office of Inspector General",
@@ -3755,7 +3755,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal history and security check for nonlicensed health care workers",
           "citation": "La. R.S. 40:1203.1 to 40:1203.3, amended by 2026 La. Acts No. 802 (HB 414)",
           "agency": "Louisiana State Police or an authorized agency",
@@ -3962,7 +3962,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "CORI check for elder and disability care workers",
           "citation": "M.G.L. c. 6, s. 172C (home and community services) and s. 172E (long term care facilities)",
           "agency": "State CORI system; the operating agency was not confirmed in the text seen",
@@ -4159,7 +4159,7 @@
           "confidence": "secondary_source_only"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal history records check or private agency background check before work begins",
           "citation": "Md. Code, Health-General 19-1901 and 19-1902; COMAR 12.15.03",
           "agency": "Maryland Criminal Justice Information System (state check) or a private agency chosen by the program",
@@ -4299,7 +4299,7 @@
         "RN": {
           "cycle_months": 24,
           "ce_period_months": null,
-          "required_hours": 0,
+          "required_hours": null,
           "ce_basis": "unverified",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 75,
@@ -4356,7 +4356,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Maine Background Check Center check for direct access workers",
           "citation": "22 M.R.S. 9054; 10-144 C.M.R. ch. 60",
           "agency": "Maine DHHS, Maine Background Check Center",
@@ -4553,7 +4553,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Fingerprint based criminal history check for direct access staff",
           "citation": "MCL 333.20173a (adult foster care is covered separately by MCL 400.734b)",
           "agency": "Michigan LARA, Workforce Background Check program, with the Michigan State Police",
@@ -4740,7 +4740,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Department of Human Services background study (NETStudy 2.0)",
           "citation": "Minn. Stat. 144.057; Minn. Stat. ch. 245C (including 245C.03 and 245C.04)",
           "agency": "Minnesota Department of Human Services, for programs licensed by the Department of Health and by Human Services",
@@ -4880,7 +4880,7 @@
         "RN": {
           "cycle_months": 24,
           "ce_period_months": null,
-          "required_hours": 0,
+          "required_hours": null,
           "ce_basis": "unverified",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 85,
@@ -4947,7 +4947,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal background check before patient or resident contact",
           "citation": "RSMo 192.2495; RSMo 43.540",
           "agency": "Missouri State Highway Patrol (records); Department of Health and Senior Services (oversight and waivers)",
@@ -5134,7 +5134,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Fingerprint criminal history record check for new direct care employees",
           "citation": "Miss. Code 43-11-13; 15 Miss. Code R. 16-1-1.15.3",
           "agency": "Mississippi State Department of Health, Criminal History Record Check Unit",
@@ -5321,7 +5321,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Assisted living employee background check",
           "citation": "MCA 50-5-225; ARM 37.106.2816",
           "agency": "Montana Department of Public Health and Human Services",
@@ -5379,15 +5379,14 @@
         "agency": "North Carolina Department of Health and Human Services, Division of Health Service Regulation, Health Care Personnel Registry Section",
         "lookup_url": "https://ncnar.ncdhhs.gov/verify_listings1.jsp",
         "guidance_urls": [
-          "https://info.ncdhhs.gov/dhsr/hcpr/links.html",
-          "https://info.ncdhhs.gov/dhsr/hcpr/flonaidv.html"
+          "https://ncnar.ncdhhs.gov/employer-requirements.jsp"
         ],
         "related_lookups": [
           {
             "credential": "Nurse Aide I",
             "agency": "NCDHHS Health Care Personnel Registry Section",
             "url": "https://ncnarforms.ncdhhs.gov/verify_listings1.jsp",
-            "note": "The Nurse Aide I Registry and the Health Care Personnel Registry share one lookup."
+            "note": "The Nurse Aide I Registry and the Health Care Personnel Registry share one lookup. Some older state pages still print the former registry address, which is outside ncdhhs.gov. A search index shows gambling pages under that address, so do not follow it."
           },
           {
             "credential": "Nurse Aide II",
@@ -5514,7 +5513,7 @@
       "np_cpa_statute": "N.C.G.S. 90-18.2; 21 NCAC 36 .0810 and 21 NCAC 32M .0110: collaborative practice agreement with a supervising physician, with meetings monthly for the first six months and then at least every six months",
       "np_transition_to_practice_hours": null,
       "np_transition_note": "No transition to independent practice was seen. The meeting schedule comes from the rules, not from the statute, and S.L. 2026-41 was not checked for NP practice changes.",
-      "np_source_url": null,
+      "np_source_url": "https://www.ncbon.com/faq-nurse-practitioner-np",
       "np_review_status": "one_reader",
       "prestart_checks": [
         {
@@ -5528,7 +5527,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal history record check for nursing homes and home care agencies",
           "citation": "N.C.G.S. 131E-265",
           "agency": "North Carolina Department of Public Safety and NCDHHS",
@@ -5538,7 +5537,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal history record check for adult care homes",
           "citation": "N.C.G.S. 131D-40",
           "agency": "North Carolina Department of Public Safety and NCDHHS",
@@ -5641,7 +5640,7 @@
           "ce_broker_mandated": null,
           "estimated_fee_usd": 80,
           "provenance_note": "12 contact hours every two years; prescribers need 15 pharmacotherapy hours, which can also count toward the 12 (N.D. Admin. Code 54-02-05-08 and 54-05-03.1-11). $80 is the APRN license alone: with the separate $140 RN fee the Board lists $220, or $295 with prescriptive authority. CE Broker status is blank because the official excerpts seen conflict.",
-          "source_url": null,
+          "source_url": "https://ndbon.org/licensing/renewal/nursing-renewal/",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "two_readers",
@@ -5673,7 +5672,7 @@
           "ce_broker_mandated": null,
           "estimated_fee_usd": 140,
           "provenance_note": "12 contact hours in the preceding two years, plus 400 practice hours within four years. CE Broker status is blank because the official excerpts seen conflict.",
-          "source_url": null,
+          "source_url": "https://ndbon.org/licensing/renewal/nursing-renewal/",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "two_readers",
@@ -5689,7 +5688,7 @@
           "ce_broker_mandated": null,
           "estimated_fee_usd": 80,
           "provenance_note": "The 12 contact hours are the RN renewal requirement, and APRN renewal also needs current national certification in the role (N.D. Admin. Code 54-05-03.1-06). $80 is the APRN license alone: with the separate $140 RN fee the Board lists $220, or $295 with prescriptive authority. CE Broker status is blank because the official excerpts seen conflict.",
-          "source_url": null,
+          "source_url": "https://ndbon.org/licensing/renewal/nursing-renewal/",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "one_reader",
@@ -5912,7 +5911,7 @@
           "confidence": "secondary_source_only"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal background check on unlicensed direct care staff",
           "citation": "175 Neb. Admin. Code 12-006.04A3a",
           "agency": "Nebraska Department of Health and Human Services",
@@ -6099,7 +6098,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal record check for licensed residential care and health facilities",
           "citation": "N.H. RSA 151:2-d",
           "agency": "New Hampshire Department of Health and Human Services and Department of Safety",
@@ -6286,7 +6285,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal background investigation for nurse aides and personal care assistants",
           "citation": "N.J.S.A. 26:2H-83; N.J.A.C. 8:43I",
           "agency": "New Jersey Department of Health, Criminal Investigation Unit",
@@ -6296,7 +6295,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal history check for homemaker-home health aides",
           "citation": "N.J.S.A. 45:11-24.3",
           "agency": "New Jersey Board of Nursing",
@@ -6493,7 +6492,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Caregivers Criminal History Screening Program",
           "citation": "NMSA 1978 29-17-2 to 29-17-5; 8.370.5 NMAC",
           "agency": "New Mexico Health Care Authority, Division of Health Improvement",
@@ -6690,7 +6689,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Employee background investigation for health facilities",
           "citation": "NRS 449.123",
           "agency": "Nevada Bureau of Health Care Quality and Compliance, with the Central Repository for Nevada Records of Criminal History",
@@ -6700,7 +6699,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Employee background investigation for personal care agencies",
           "citation": "NRS chapter 449B",
           "agency": "Nevada Bureau of Health Care Quality and Compliance, with the Central Repository for Nevada Records of Criminal History",
@@ -6897,7 +6896,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal History Record Check for long term care and home care",
           "citation": "N.Y. Public Health Law 2899-a; 10 NYCRR Part 402",
           "agency": "New York State Department of Health, Criminal History Record Check program",
@@ -7114,7 +7113,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Nursing home and adult day care BCII criminal records check",
           "citation": "Ohio Rev. Code 3721.121; Ohio Admin. Code Chapter 3701-13",
           "agency": "Ohio Bureau of Criminal Identification and Investigation; Ohio Department of Health",
@@ -7124,7 +7123,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Home health agency criminal records check",
           "citation": "Ohio Rev. Code 3740.11; Ohio Admin. Code Chapter 3701-60",
           "agency": "Ohio Bureau of Criminal Identification and Investigation; Ohio Department of Health",
@@ -7321,7 +7320,7 @@
           "confidence": "secondary_source_only"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "OK-SCREEN registry screening and fingerprint check (Long-term Care Security Act)",
           "citation": "63 O.S. 1-1947",
           "agency": "Oklahoma State Department of Health, Oklahoma National Background Check Program (OK-SCREEN)",
@@ -7508,7 +7507,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Home health and in-home care criminal background check",
           "citation": "ORS 443.004; OAR 333-536-0093",
           "agency": "Oregon Health Authority; Oregon Department of Human Services",
@@ -7518,7 +7517,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "ODHS and OHA background check with abuse check (ORCHARDS)",
           "citation": "ORS 181A.195; OAR 407-007-0200 to 407-007-0370",
           "agency": "ODHS and OHA Background Check Unit",
@@ -7725,7 +7724,7 @@
           "confidence": "secondary_source_only"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Older Adults Protective Services Act criminal history report",
           "citation": "35 P.S. 10225.502 and 10225.503; 6 Pa. Code 15.141 and 15.144",
           "agency": "Pennsylvania Department of Aging; Pennsylvania State Police",
@@ -7735,7 +7734,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Home care agency criminal background check",
           "citation": "28 Pa. Code 611.52",
           "agency": "Pennsylvania Department of Health",
@@ -7932,7 +7931,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "National criminal records check for care staff",
           "citation": "R.I. Gen. Laws 23-17-34 and 23-17-37",
           "agency": "Rhode Island Attorney General, Bureau of Criminal Identification; Rhode Island Department of Health",
@@ -8129,7 +8128,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Direct caregiver criminal record check",
           "citation": "S.C. Code Ann. 44-7-2910",
           "agency": "South Carolina Law Enforcement Division; South Carolina Department of Public Health",
@@ -8195,7 +8194,7 @@
         "MD": {
           "cycle_months": 24,
           "ce_period_months": null,
-          "required_hours": 0,
+          "required_hours": null,
           "ce_basis": "unverified",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 400,
@@ -8211,7 +8210,7 @@
         "DO": {
           "cycle_months": 24,
           "ce_period_months": null,
-          "required_hours": 0,
+          "required_hours": null,
           "ce_basis": "unverified",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 400,
@@ -8259,7 +8258,7 @@
         "RN": {
           "cycle_months": 24,
           "ce_period_months": null,
-          "required_hours": 0,
+          "required_hours": null,
           "ce_basis": "unverified",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 115,
@@ -8316,7 +8315,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Nursing facility bar on hiring a person convicted of abuse",
           "citation": "ARSD 44:73:04:04",
           "agency": "South Dakota Department of Health",
@@ -8403,7 +8402,7 @@
           "ce_broker_mandated": null,
           "estimated_fee_usd": null,
           "provenance_note": "Tennessee Board of Osteopathic Examination: 40 hours per 24 months, at most 20 of them in Category I-B and at least 2 on controlled substance prescribing (Rule 1050-02-.12). Fee not settled: $300 in the 2019 rule, $200 in the 2022 revision, and the December 2025 amount was not seen; no Board page was found that requires CE Broker.",
-          "source_url": null,
+          "source_url": "https://publications.tnsosfiles.com/rules/1050/1050-02.20251218.pdf",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "one_reader",
@@ -8435,7 +8434,7 @@
           "ce_broker_mandated": null,
           "estimated_fee_usd": 185,
           "provenance_note": "Tennessee Board of Physician Assistants: 100 hours per two years, including at least 2 on controlled substance prescribing. The fee is the $175 renewal plus a $10 state regulatory fee (Rules chapter 1130-01, August 2021, the latest version seen); no Board page was found that requires CE Broker.",
-          "source_url": null,
+          "source_url": "https://publications.tnsosfiles.com/rules/1130/1130-01.20210816.pdf",
           "field_status": {
             "cycle_months": "two_readers",
             "required_hours": "one_reader",
@@ -8488,8 +8487,8 @@
       "np_practice_authority": "restricted",
       "np_cpa_statute": "Tenn. Code 63-7-123; Tenn. Comp. R. and Regs. 0880-06-.02; joint protocols with a physician, who personally reviews at least 20% of charts every 30 days",
       "np_transition_to_practice_hours": null,
-      "np_transition_note": "No transition hours were seen. A rule filing dated May 14, 2026 was indexed as changing or deleting Rule 0880-06-.02 and its effect was not settled, so confirm the chart review terms; the text of Tenn. Code 63-7-123 was not seen.",
-      "np_source_url": null,
+      "np_transition_note": "No transition hours were seen. A rule filing dated May 14, 2026 was indexed as changing or deleting Rule 0880-06-.02 and its effect was not settled, so confirm the chart review terms; the text of Tenn. Code 63-7-123 was not seen. The source is the 2004 revision of the rule.",
+      "np_source_url": "https://publications.tnsosfiles.com/rules/0880/0880-06.pdf",
       "np_review_status": "one_reader",
       "prestart_checks": [
         {
@@ -8513,7 +8512,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Nursing home criminal background check before direct care employment",
           "citation": "T.C.A. 68-11-256; Tenn. Comp. R. and Regs. 0720-18-.04(11)",
           "agency": "Tennessee Health Facilities Commission; Tennessee Bureau of Investigation",
@@ -8571,7 +8570,7 @@
         "agency": "Texas Health and Human Services Commission (HHSC), Long-term Care Credentialing",
         "lookup_url": null,
         "guidance_urls": [
-          "https://www.hhs.texas.gov/provider-news/2025/09/12/employability-status-check-instructions-sept-12-2025"
+          "https://www.hhs.texas.gov/sites/default/files/documents/pl2026-10.pdf"
         ],
         "related_lookups": []
       },
@@ -8700,7 +8699,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal history check and convictions barring employment",
           "citation": "Tex. Health and Safety Code 250.002, 250.003 and 250.006",
           "agency": "Texas Health and Human Services Commission; Texas Department of Public Safety",
@@ -8758,7 +8757,14 @@
         "agency": "Utah Nursing Assistant Registry (UNAR), Kaysville",
         "lookup_url": null,
         "guidance_urls": [],
-        "related_lookups": []
+        "related_lookups": [
+          {
+            "credential": "Nurse aide",
+            "agency": "Utah Nursing Assistant Registry (UNAR)",
+            "url": "https://adminrules.utah.gov/Rule/1067",
+            "note": "No official lookup page was confirmed. This link is the state rule that sets up the registry. It is not a search page. Ask the Utah Department of Health and Human Services for the current lookup."
+          }
+        ]
       },
       "renewal_rules": {
         "MD": {
@@ -8885,7 +8891,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Direct Access Clearance System (DACS) certification for direct patient access",
           "citation": "Utah Code 26B-2-239 and 26B-2-240; Utah Admin. Code R432-35",
           "agency": "Utah Department of Health and Human Services, Division of Licensing and Background Checks",
@@ -9082,7 +9088,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal record check and barrier crimes",
           "citation": "Va. Code 32.1-126.01 (nursing homes); Va. Code 32.1-162.9:1 (home care organizations and hospices); barrier crimes defined in Va. Code 19.2-392.02",
           "agency": "Virginia State Police, Central Criminal Records Exchange; Virginia Department of Health",
@@ -9279,7 +9285,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Criminal record check through the Vermont Crime Information Center",
           "citation": "Residential Care Home and Assisted Living Residence Licensing Rules; DAIL and Attorney General Required Facility Background Check Protocol (October 24, 2022); record access under 20 V.S.A. 2056c",
           "agency": "Department of Disabilities, Aging and Independent Living, Division of Licensing and Protection; Vermont Crime Information Center",
@@ -9483,7 +9489,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Long-term care worker background check with fingerprints",
           "citation": "RCW 74.39A.056; WAC 388-97-1800 (nursing homes)",
           "agency": "DSHS Background Check Central Unit; Washington State Patrol; FBI",
@@ -9680,7 +9686,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "Caregiver background check",
           "citation": "Wis. Stat. 50.065(2)(b); Wis. Admin. Code ch. DHS 12",
           "agency": "Wisconsin Department of Health Services; Wisconsin Department of Justice",
@@ -9877,7 +9883,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "WV CARES fingerprint based background check",
           "citation": "W. Va. Code 16B-15-2 and 16B-15-6; variance process amended by HB 4599, Chapter 139, Acts of 2026",
           "agency": "West Virginia Office of Inspector General, WV CARES",
@@ -10064,7 +10070,7 @@
           "confidence": "official_text_seen"
         },
         {
-          "kind": "fingerprint_background",
+          "kind": "criminal_background",
           "title": "DCI fingerprint background check (assisted living staff)",
           "citation": "Wyoming Department of Health, Aging Division Rules, Chapter 12, Section 6 (048-12 Wyo. Code R. 12-6)",
           "agency": "Wyoming Department of Health, Healthcare Licensing and Surveys; Wyoming Division of Criminal Investigation",

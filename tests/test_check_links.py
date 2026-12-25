@@ -4,6 +4,7 @@ Pages are synthetic. Addresses are injected, so a test can answer DNS however it
 likes and see exactly which address the checker opens a socket to.
 """
 import contextlib
+import datetime
 import gzip
 import io
 import json
@@ -30,6 +31,11 @@ PUBLIC_2 = "151.101.1.69"
 NC_URL = "https://registry.ncdhhs.gov/verify"
 CNA = [cl.Reference("NC", "boards.cna_registry_url")]
 BON = [cl.Reference("NC", "boards.nursing_bon_url")]
+EVIL = "https://evil.example-ads.com/"
+
+
+def days_ago(days):
+    return (datetime.datetime.now(datetime.UTC).date() - datetime.timedelta(days=days)).isoformat()
 
 
 def page(title="NC Nurse Aide Registry", body="", head=""):
@@ -191,6 +197,54 @@ class OutcomeTests(unittest.TestCase):
             with self.subTest(body=body[:60]):
                 self.assertOutcome(judge(body), cl.HIJACKED, fails=True)
 
+    def test_gambling_pages_that_keep_the_state_and_the_subject(self):
+        texts = {
+            "Indonesian": "SLOT88 Toto Macau RTP Live, link alternatif, daftar akun gacor",
+            "brands": "Best casinos: bet365, 1xBet, Stake, poker rooms, jackpot slots",
+            "words only": "Casinos, poker rooms, jackpot, roulette and blackjack tables",
+            "Turkish": "Deneme bonusu veren siteler, bahis siteleri, canl\u0131 bahis, ka\u00e7ak iddaa",
+            "Vietnamese": "Nh\u00e0 c\u00e1i uy t\u00edn, c\u00e1 c\u01b0\u1ee3c b\u00f3ng \u0111\u00e1, t\u00e0i x\u1ec9u",
+            "Thai": "\u0e2a\u0e25\u0e47\u0e2d\u0e15\u0e40\u0e27\u0e47\u0e1a\u0e15\u0e23\u0e07 \u0e1a\u0e32\u0e04\u0e32\u0e23\u0e48\u0e32\u0e2d\u0e2d\u0e19\u0e44\u0e25\u0e19\u0e4c",
+            "Chinese": "\u6fb3\u95e8\u8d4c\u573a\u5b98\u7f51 \u7ebf\u4e0a\u535a\u5f69",
+            "Korean": "\uc628\ub77c\uc778\uce74\uc9c0\ub178\ucd94\ucc9c \ubc14\uce74\ub77c\uc0ac\uc774\ud2b8",
+            "Russian": "\u043b\u0443\u0447\u0448\u0435\u0435 \u043a\u0430\u0437\u0438\u043d\u043e, \u0441\u0442\u0430\u0432\u043a\u0438 \u043d\u0430 \u0441\u043f\u043e\u0440\u0442",
+            "look-alike letters": "onlin\u0435 c\u0430sin\u043e fr\u0435\u0435 spins",
+        }
+        for name, text in texts.items():
+            with self.subTest(name=name):
+                self.assertOutcome(judge(OFFICIAL.replace("</body>", FILLER + f"<p>{text}</p></body>")), cl.HIJACKED, fails=True)
+        for title in ("Slot88 Gacor Toto Macau 4D RTP Live", "Play blackjack"):
+            with self.subTest(title=title):
+                self.assertOutcome(judge(OFFICIAL.replace("Verify Registry Listings", title)), cl.HIJACKED, fails=True)
+
+    def test_a_page_mostly_in_another_script_does_not_pass(self):
+        greeting = "\u05d1\u05e8\u05d5\u05db\u05d9\u05dd \u05d4\u05d1\u05d0\u05d9\u05dd \u05dc\u05d0\u05ea\u05e8 "
+        result = judge(OFFICIAL.replace("</body>", greeting * 30 + "</body>"))
+        self.assertOutcome(result, cl.CONTENT_MISMATCH, fails=True)
+        self.assertIn("not Latin", result.detail)
+        self.assertOutcome(judge(OFFICIAL.replace("</body>", FILLER + greeting * 5 + "</body>")), cl.OK)
+
+    def test_spam_in_link_targets_and_labels(self):
+        links = "".join(f'<a href="https://online-casino-{i}.example.net/slot-gacor">more</a> ' for i in range(3))
+        result = judge(OFFICIAL.replace("</body>", FILLER + links + "</body>"))
+        self.assertOutcome(result, cl.HIJACKED, fails=True)
+        self.assertIn("online-casino-0.example.net", result.detail)
+        for label in ("alt", "title", "aria-label"):
+            with self.subTest(label=label):
+                body = OFFICIAL.replace("</body>", FILLER + f'<img src="x.png" {label}="online casino free spins"></body>')
+                self.assertOutcome(judge(body), cl.HIJACKED, fails=True)
+        harmless = ('<a href="/news/online-casino-warning">a</a>' * 5 + '<a href="https://gaming.example.net/casino">b</a>' * 5
+                    + '<a href="https://www.consumer.gov/no-prescription-needed">c</a>' * 2)
+        self.assertOutcome(judge(OFFICIAL.replace("</body>", FILLER + harmless + "</body>")), cl.OK)
+
+    def test_a_page_that_sends_readers_to_a_denied_host_fails(self):
+        """An older state help page prints the hijacked address, so linking to it is not safe."""
+        for mention in ("The registry is at www.ncnar.org.", '<a href="https://www.ncnar.org/verify">Verify</a>'):
+            with self.subTest(mention=mention):
+                result = judge(OFFICIAL.replace("</body>", FILLER + mention + "</body>"))
+                self.assertOutcome(result, cl.BLOCKED, fails=True)
+                self.assertIn("ncnar.org", result.detail)
+
     def test_ordinary_state_portal_words_are_not_spam(self):
         body = OFFICIAL.replace("</body>", FILLER + (
             "<nav>Problem gambling help. Lottery. Casino control commission. Sports betting rules. Racing and gaming."
@@ -238,6 +292,12 @@ class OutcomeTests(unittest.TestCase):
             (202, {"x-amzn-waf-action": "challenge"}, ""),
             (200, {}, page("Request Rejected", "<p>The requested URL was rejected. Please consult with your "
                                               "administrator. Your support ID is: 1</p>")),
+            (200, {}, page("", "<noscript>Please enable JavaScript to view the page content.<br>Your support ID is: 1"
+                               "</noscript>")),
+            (200, {}, page("", "", '<script src="/TSPD/08e8ab2000?type=9"></script>')),
+            (200, {}, page("Security check", "<div class='g-recaptcha'></div><p>Please complete the CAPTCHA.</p>"
+                                             "<script src='https://www.google.com/recaptcha/api.js'></script>")),
+            (200, {}, page("One moment", '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>')),
         )
         for status, headers, body in cases:
             with self.subTest(status=status, body=body[:70]):
@@ -255,12 +315,77 @@ class OutcomeTests(unittest.TestCase):
                                                     '</script><script src="/_Incapsula_Resource?a"></script></body>')
         self.assertOutcome(judge(body), cl.OK)
 
+    def test_a_lookup_form_with_a_captcha_still_passes(self):
+        form = '<form><input name="q"></form><script src="https://www.google.com/recaptcha/api.js"></script>'
+        self.assertOutcome(judge(page("Search", "<h1>North Carolina Nurse Aide Registry</h1>" + form)), cl.OK)
+        # A title alone cannot tell the form from a challenge page.
+        self.assertOutcome(judge(page("North Carolina Nurse Aide Registry", form)), cl.WAF_GATED)
+
+    def test_a_redirect_to_a_challenge_service_is_not_followed(self):
+        web = FakeWeb({NC_URL: redirect("https://validate.perfdrive.com/x")})
+        self.assertOutcome(run(web), cl.WAF_GATED, fails=False)
+        self.assertEqual(len(web.requests), 1)
+
     def test_declared_waf_link(self):
-        policy = make_policy(waf_gated_urls=[
-            {"url": NC_URL, "reason": "Opened in a browser and confirmed.", "declared_on": "2026-01-02"}])
-        result = judge("", 403, policy=policy)
-        self.assertOutcome(result, cl.WAF_GATED, fails=False)
-        self.assertFalse(result.needs_declaration)
+        for days, needs_declaration in ((0, False), (170, False), (190, True), (-30, True)):
+            with self.subTest(days=days):
+                policy = make_policy(waf_gated_urls=[
+                    {"url": NC_URL, "reason": "Opened in a browser and confirmed.", "declared_on": days_ago(days)}])
+                result = judge("", 403, policy=policy)
+                self.assertOutcome(result, cl.WAF_GATED, fails=False)
+                self.assertIs(result.needs_declaration, needs_declaration)
+                warnings = " ".join(cl.policy_warnings(policy, {NC_URL: CNA}, [result], False))
+                self.assertIs("no longer counts" in warnings, needs_declaration)
+
+    def test_a_dated_confirmation_settles_only_what_it_names(self):
+        """Harmless pages the checker cannot read. Each stays red until a person confirms it, and again after 180 days."""
+        shell = http_response(page("", '<div id="root"></div>', '<script src="/app.js"></script>'))
+        script = http_response(OFFICIAL.replace("</body>", f'<script>location.href="{EVIL}"</script></body>'))
+
+        class Silent(FakeWeb):
+            def open(self, host, deadline):
+                raise TimeoutError
+
+        cases = {
+            "app_shell": (FakeWeb({NC_URL: shell}), cl.CONTENT_MISMATCH),
+            "redirect_loop": (FakeWeb({NC_URL: redirect("/verify")}), cl.BLOCKED),
+            "http_hop": (FakeWeb({NC_URL: redirect("http://registry.ncdhhs.gov/verify/")}), cl.BLOCKED),
+            "no_answer": (Silent({}), cl.NETWORK_ERROR),
+            "leads_to evil.example-ads.com": (FakeWeb({NC_URL: script}), cl.BLOCKED),
+        }
+
+        def confirmed(covers, days=1):
+            return make_policy(confirmed_urls=[{"url": NC_URL, "reason": "Opened in a browser and confirmed.",
+                                                "covers": covers, "confirmed_on": days_ago(days)}])
+
+        for covers, (web, outcome) in cases.items():
+            with self.subTest(covers=covers):
+                alone = run(web)
+                self.assertOutcome(alone, outcome, fails=covers != "no_answer")
+                self.assertTrue(alone.fails() or alone.unverified)
+                result = run(web, policy=confirmed(covers))
+                self.assertOutcome(result, outcome, fails=False)
+                self.assertFalse(result.unverified)
+                self.assertTrue(result.fails(strict=True))
+                self.assertIn("confirmed it on", result.detail)
+                other = "http_hop" if covers != "http_hop" else "app_shell"
+                for policy in (confirmed(covers, days=190), confirmed(other)):
+                    result = run(web, policy=policy)
+                    self.assertTrue(result.fails() or result.unverified)
+        never = {
+            "hijacked": http_response(page("Online casino", "")), "404": http_response("", 404),
+            "parked": http_response(page("Domain expired", "")), "soft 404": http_response(page("Page not found", "")),
+            "off policy": redirect(EVIL), "http elsewhere": redirect("http://evil.example-ads.com/"),
+        }
+        for name, answer in never.items():
+            for covers in cases:
+                with self.subTest(name=name, covers=covers):
+                    web = FakeWeb({NC_URL: answer, EVIL: http_response(page("", ""))})
+                    self.assertTrue(run(web, policy=confirmed(covers)).fails())
+        for bad in ({"covers": "hijacked_or_parked"}, {"covers": "leads_to"}, {"confirmed_on": "soon"}):
+            with self.subTest(bad=bad), self.assertRaises(cl.ConfigError):
+                make_policy(confirmed_urls=[{"url": NC_URL, "reason": "Opened and confirmed.", "covers": "app_shell",
+                                             "confirmed_on": days_ago(1), **bad}])
 
     def test_a_waf_declaration_does_not_excuse_a_hijack(self):
         policy = make_policy(waf_gated_urls=[
@@ -285,20 +410,20 @@ class OutcomeTests(unittest.TestCase):
         self.assertOutcome(result, cl.CONTENT_MISMATCH)
 
     def test_abbreviation_counts_only_with_an_agency_name(self):
-        self.assertOutcome(judge(page("NC Board of Nursing", ""), references=BON), cl.OK)
-        self.assertOutcome(judge(page("Nursing in nc board rooms", ""), references=BON), cl.CONTENT_MISMATCH)
+        self.assertOutcome(judge(page("Home", "<h1>NC Board of Nursing</h1>"), references=BON), cl.OK)
+        self.assertOutcome(judge(page("Home", "<h1>Nursing in nc board rooms</h1>"), references=BON), cl.CONTENT_MISMATCH)
 
     def test_combined_boards_need_only_the_broader_words(self):
         url = "https://www.albme.gov/"
         medical = [cl.Reference("AL", f"boards.{f}") for f in ("medical_md_url", "osteopathic_do_url", "pa_board_url")]
-        web = {url: http_response(page("Alabama Board of Medical Examiners", ""))}
+        web = {url: http_response(page("Home", "<h1>Alabama Board of Medical Examiners</h1>"))}
         self.assertOutcome(run(FakeWeb(web), url, medical), cl.OK)
         self.assertOutcome(run(FakeWeb(web), url, medical[1:]), cl.CONTENT_MISMATCH)
 
     def test_every_state_that_shares_a_link_must_be_named(self):
         url = "https://credentia.com/"
         references = [cl.Reference(s, "boards.cna_registry_url") for s in ("PA", "TN")]
-        web = {url: http_response(page("Pennsylvania nurse aide registry", ""))}
+        web = {url: http_response(page("Home", "<h1>Pennsylvania nurse aide registry</h1>"))}
         self.assertOutcome(run(FakeWeb(web), url, references), cl.CONTENT_MISMATCH)
         self.assertOutcome(run(FakeWeb(web), url, references[:1]), cl.OK)
 
@@ -313,19 +438,19 @@ class OutcomeTests(unittest.TestCase):
     def test_a_state_host_identifies_legal_text_but_not_a_board_page(self):
         url = "https://mgaleg.maryland.gov/2026RS/Statute_Web/ghg/19-1902.htm"
         web = {url: http_response(page("Statute text", "<p>Criminal history records check. Criminal history.</p>"))}
-        rule = cl.Reference("MD", "prestart_checks.2.official_url", "fingerprint_background")
+        rule = cl.Reference("MD", "prestart_checks.2.official_url", "criminal_background")
         self.assertOutcome(run(FakeWeb(web), url, [rule]), cl.OK)
         board = cl.Reference("MD", "boards.medical_md_url")
         web[url] = http_response(page("Medical", "<p>Criminal history records check. Criminal history.</p>"))
         self.assertOutcome(run(FakeWeb(web), url, [rule, board]), cl.CONTENT_MISMATCH)
         elsewhere = "https://www.ncleg.gov/x"
         web[elsewhere] = web[url]
-        nc = cl.Reference("NC", "prestart_checks.2.official_url", "fingerprint_background")
+        nc = cl.Reference("NC", "prestart_checks.2.official_url", "criminal_background")
         self.assertOutcome(run(FakeWeb(web), elsewhere, [nc]), cl.CONTENT_MISMATCH)
 
     def test_the_kind_beside_a_link_sets_its_subject(self):
         body = page("North Carolina statutes", "<p>Criminal history record check with fingerprints and criminal history</p>")
-        for kind, outcome in (("fingerprint_background", cl.OK), ("abuse_or_misconduct_registry", cl.CONTENT_MISMATCH),
+        for kind, outcome in (("criminal_background", cl.OK), ("abuse_or_misconduct_registry", cl.CONTENT_MISMATCH),
                               ("new_kind", cl.CONTENT_MISMATCH)):
             with self.subTest(kind=kind):
                 references = [cl.Reference("NC", "prestart_checks.0.official_url", kind)]
@@ -369,6 +494,39 @@ class TitleTests(unittest.TestCase):
                 "<img alt='North Carolina nurse aide nurse aide'>")
         self.assertEqual(judge(page("Welcome", body)).outcome, cl.CONTENT_MISMATCH)
 
+    def test_text_a_visitor_cannot_see_does_not_count(self):
+        words = "<h2>North Carolina</h2><p>nurse aide nurse aide</p>"
+        styles = ("display:/**/none", "opacity:0", "opacity: 0.0", "height:0;overflow:hidden", "max-height:0px; overflow:hidden",
+                  "position:absolute;clip-path:inset(100%)", "position:absolute;clip:rect(0,0,0,0)",
+                  "position:absolute;left:-99em", "transform:scale(0)", "font-size:0")
+        hidden = [f'<div style="{style}">{words}</div>' for style in styles]
+        hidden += [f"<{tag}>{words}</{tag}>" for tag in ("dialog", "video", "audio", "canvas", "object")]
+        hidden += ["<datalist><option>North Carolina<option>nurse aide<option>nurse aide</datalist>",
+                   f"<style>.x{{display:none}}</style><div class='a x'>{words}</div>",
+                   f"<style>p{{color:red}} .y, #x{{opacity:0}}</style><div id=x>{words}</div>"]
+        for body in hidden:
+            with self.subTest(body=body[:60]):
+                self.assertEqual(judge(page("Welcome", body)).outcome, cl.CONTENT_MISMATCH)
+
+    def test_text_a_visitor_can_see_still_counts(self):
+        words = "<h2>North Carolina</h2><p>nurse aide nurse aide</p>"
+        shown = [f'<div style="{style}">{words}</div>' for style in (
+            "opacity:0.9", "height:0", "left:-50%", "overflow:hidden;height:40px", "max-width:100%;overflow:hidden")]
+        shown += [f"<dialog open>{words}</dialog>",
+                  f"<style>@media print{{.x{{display:none}}}}</style><div class=x>{words}</div>",
+                  f"<style>@media print{{.y{{color:red}} .x{{display:none}}}} .z{{color:red}}</style><div class=x>{words}</div>",
+                  f"<style>.x{{display:none}} .x.on{{display:block}}</style><div class='x on'>{words}</div>",
+                  f"<!-- <style>.x{{display:none}}</style> --><div class=x>{words}</div>"]
+        for body in shown:
+            with self.subTest(body=body[:60]):
+                self.assertEqual(judge(page("Welcome", body)).outcome, cl.OK)
+
+    def test_html_time_limit(self):
+        late = cl.Page(OFFICIAL, parse_seconds=-1)
+        self.assertFalse(late.complete)
+        with mock.patch.object(cl, "Page", return_value=late):
+            self.assertIn("too long to parse", judge(OFFICIAL).detail)
+
     def test_self_closing_script_does_not_turn_script_text_into_evidence(self):
         body = "<script/>North Carolina nurse aide nurse aide</script>"
         self.assertEqual(judge(page("Welcome", body)).outcome, cl.CONTENT_MISMATCH)
@@ -377,7 +535,7 @@ class TitleTests(unittest.TestCase):
 class HostPolicyTests(unittest.TestCase):
     def test_allowlisted_host_passes(self):
         url = "https://www.ncbon.com/"
-        web = FakeWeb({url: http_response(page("North Carolina Board of Nursing", ""))})
+        web = FakeWeb({url: http_response(page("Home", "<h1>North Carolina Board of Nursing</h1>"))})
         self.assertEqual(run(web, url, BON).outcome, cl.OK)
 
     def test_allowlisted_host_for_another_state_is_blocked(self):
@@ -422,12 +580,12 @@ class HostPolicyTests(unittest.TestCase):
 
     def test_publisher_pages_are_never_official_evidence(self):
         url = "https://rovn.to/north-carolina/cna-registry"
-        web = {url: http_response(page("North Carolina nurse aide registry guide", ""))}
+        web = {url: http_response(page("Guide", "<h1>North Carolina nurse aide registry guide</h1>"))}
         self.assertEqual(run(FakeWeb(web), url, [cl.Reference("NC", "rovn_guide_urls.cna_registry")]).outcome, cl.OK)
         self.assertEqual(run(FakeWeb(web), url, CNA).outcome, cl.BLOCKED)
 
     def test_denylisted_ncnar_can_never_pass(self):
-        """www.ncnar.org answered 200 with unrelated content. No page and no setting may bring it back."""
+        """A search index shows gambling pages under www.ncnar.org. No page and no setting may bring it back."""
         spellings = ("https://www.ncnar.org/verify_listings1.jsp", "https://ncnar.org/", "https://WWW.NCNAR.ORG/",
                      "https://www.ncnar.org:443/", "https://a.b.ncnar.org/", "https://www.ncnar.org./")
         policies = [make_policy(), make_policy(denied_hosts=[]), make_policy(denied_hosts=[], waf_gated_urls=[
@@ -444,22 +602,28 @@ class HostPolicyTests(unittest.TestCase):
             result = run(web, policy=policy)
             self.assertEqual(result.outcome, cl.BLOCKED)
             self.assertEqual(len(web.requests), 1)
-        entry = {"host": "ncnar.org", "states": ["NC"], "reason": "Trying to allow it.", "evidence": ["https://x.gov/"]}
+        entry = {"host": "ncnar.org", "states": ["NC"], "reason": "Trying to allow it.", "evidence": ["https://x.gov/"],
+                 "confirmed": True}
         for denied in ([], [{"host": "ncnar.org", "reason": "Hijacked domain."}]):
             with self.assertRaises(cl.ConfigError):
                 make_policy(official_hosts=[entry], denied_hosts=denied)
 
     def test_policy_file_is_validated(self):
-        good = {"host": "ncbon.com", "states": ["NC"], "reason": "A long enough reason.", "evidence": ["https://x.gov/"]}
+        good = {"host": "ncbon.com", "states": ["NC"], "reason": "A long enough reason.", "evidence": ["https://x.gov/"],
+                "confirmed": True}
+        make_policy(official_hosts=[good])
         bad_hosts = [{**good, "reason": ""}, {**good, "states": []}, {**good, "states": ["ZZ"]}, {**good, "host": "com"},
                      {**good, "host": "*.com"}, {**good, "host": "www.ncbon.com"}, {**good, "host": "10.0.0.1"},
                      {**good, "evidence": []}, {**good, "evidence": ["http://x.gov/"]}, {**good, "extra": 1},
+                     {**good, "evidence": ["https://ncbon.com/about"]}, {**good, "evidence": ["https://example.org/"]},
+                     {**good, "evidence": ["https://x.gov/", "https://www.ncbon.com/about"]}, {**good, "confirmed": "no"},
                      {k: v for k, v in good.items() if k != "reason"}]
         for entry in bad_hosts:
             with self.subTest(entry=entry), self.assertRaises(cl.ConfigError):
                 make_policy(official_hosts=[entry])
         override = {"url": NC_URL, "reason": "A long enough reason.", "identity_any": ["ncdhhs"], "terms_any": []}
         for sections in ({"url_overrides": [override]}, {"url_overrides": [{**override, "terms_any": ["a"]}]},
+                         {"url_overrides": [{**override, "identity_any": ["Home"], "terms_any": ["home"]}]},
                          {"publisher_hosts": [{"host": "x.com", "fields": ["boards"], "max_connections": 2,
                                                "reason": "A long enough reason."}]},
                          {"unknown_section": []}, {"official_hosts": [good, good]}):
@@ -633,7 +797,54 @@ class RedirectTests(unittest.TestCase):
                         "https://bets.example-ads.com/": http_response(page("Online casino", ""))})
         self.assertEqual(run(spam).outcome, cl.HIJACKED)
         self.assertEqual(run(FakeWeb({NC_URL: refresh("900; url=/logout")})).outcome, cl.OK)
-        self.assertEqual(run(FakeWeb({NC_URL: refresh("5")})).outcome, cl.OK)
+        for reload in ("5", ".", "", "soon"):
+            self.assertEqual(run(FakeWeb({NC_URL: refresh(reload)})).outcome, cl.OK)
+        quick = FakeWeb({NC_URL: refresh("5; url=/new"), self.BASE + "/new": http_response(OFFICIAL)})
+        self.assertEqual(run(quick).final_url, self.BASE + "/new")
+
+    def test_every_way_a_page_sends_visitors_elsewhere(self):
+        def official(head="", body="", attribute=""):
+            return http_response(f"<html><head><title>NC Nurse Aide Registry</title>{head}</head><body {attribute}>"
+                                 f"<p>North Carolina nurse aide</p>{FILLER}{body}</body></html>")
+
+        cases = {
+            "slow meta refresh": official(f'<meta http-equiv="refresh" content="60; url={EVIL}">'),
+            "part of a second": official(f'<meta http-equiv="refresh" content=".5; url={EVIL}">'),
+            "Refresh header": http_response(OFFICIAL, headers={"Refresh": f"0; url={EVIL}"}),
+            "location.replace": official(f'<script>location.replace("{EVIL}")</script>'),
+            "location.href": official(f"<script>if (true) {{ window.location.href = '{EVIL}' }}</script>"),
+            "location": official(body=f"<script>top.location='{EVIL}'</script>"),
+            "escaped slashes": official(r'<script>location.assign("https:\/\/evil.example-ads.com\/")</script>'),
+            "onload": official(attribute=f"onload=\"location='{EVIL}'\""),
+            "window frame": official(body=f'<iframe src="{EVIL}" style="position:fixed;inset:0"></iframe>'),
+        }
+        for name, answer in cases.items():
+            with self.subTest(name=name):
+                result = run(FakeWeb({NC_URL: answer, EVIL: http_response(OFFICIAL)}))
+                self.assertEqual(result.outcome, cl.BLOCKED, result.detail)
+                self.assertIn("evil.example-ads.com", result.detail)
+                self.assertTrue(result.fails())
+        short_text = "<p>" + "Agency news for residents. " * 20 + "</p>"
+        for frame in (f'<iframe src="{EVIL}"></iframe>', f'{short_text}<iframe src="{EVIL}" height="100%"></iframe>'):
+            with self.subTest(frame=frame[:20]):
+                self.assertEqual(judge(page("North Carolina nurse aide", frame)).outcome, cl.BLOCKED)
+
+    def test_ordinary_scripts_and_frames_are_not_redirects(self):
+        body = FILLER + (
+            '<script>location.href = "https://www.ncdhhs.gov/new"; location.href = "/x"; '
+            'if (location.href == "https://evil.example-ads.com/") {} location.href.replace("https://evil.example-ads.com/", "")'
+            '</script><script>location.assign("https://sub.registry.ncdhhs.gov/")</script>'
+            f"<button onclick=\"location='{EVIL}'\">Store</button>"
+            '<iframe src="https://video.example.net/embed/1" style="width:100%"></iframe>'
+            '<iframe src="https://ads.example.net/" height="1" width="1"></iframe>')
+        self.assertEqual(judge(OFFICIAL.replace("</body>", body + "</body>")).outcome, cl.OK)
+
+    def test_a_pass_through_an_unlisted_host_is_noted(self):
+        web = FakeWeb({NC_URL: redirect(EVIL), EVIL: redirect(NC_URL + "/end"), NC_URL + "/end": http_response(OFFICIAL)})
+        result = run(web)
+        self.assertEqual(result.outcome, cl.OK)
+        for partial in (True, False):
+            self.assertIn("sent through evil.example-ads.com", cl.policy_warnings(make_policy(), {}, [result], partial)[0])
 
     def test_header_injection_through_location(self):
         web = FakeWeb({NC_URL: redirect("/a\tb"), self.BASE + "/a%0D%0AX:1": http_response(OFFICIAL)})
@@ -816,6 +1027,45 @@ class DocumentTests(unittest.TestCase):
         self.assertFalse(many.complete)
         self.assertLessEqual(len(many.visible), 1 << 20)
 
+    def test_an_open_string_is_read_once(self):
+        """From every bracket again would take minutes for this 148 byte file."""
+        started = time.thread_time()
+        document = cl.read_pdf(make_pdf(b"BT Tj (" + b"\\(" * 20000))
+        self.assertLess(time.thread_time() - started, 2)
+        self.assertEqual(len(document.visible), 20000)
+
+    def test_a_unicode_table_cannot_multiply_work_or_memory(self):
+        tables = {
+            "long target": b"beginbfrange <0000><FFFF><" + b"0041" * 200_000 + b">",
+            "same range again": b"beginbfrange " + b"<0000><FFFF><0041>" * 100_000,
+            "long codes": b"beginbfrange <" + b"0" * 1_000_000 + b"><" + b"F" * 1_000_000 + b"><0041>",
+            "open blocks": b"beginbfchar" * 100_000,
+        }
+        for name, table in tables.items():
+            with self.subTest(name=name):
+                started = time.thread_time()
+                codes, room = cl._pdf_cmap(table, 70_000)
+                self.assertLess(time.thread_time() - started, 5)
+                self.assertGreaterEqual(room, 0)
+                self.assertLessEqual(len(codes), 65536)
+                self.assertLessEqual(max(map(len, codes.values()), default=0), 8)
+
+    def test_pdf_text_and_time_are_capped(self):
+        table = b"beginbfrange <0000><FFFF><" + b"0041" * 8 + b">"
+        body = make_pdf(b"(" + b"ab" * 5000 + b") Tj", *[table] * 5)
+        with mock.patch.object(cl, "MAX_PDF_TEXT_CHARS", 30_000):
+            document = cl.read_pdf(body)
+        self.assertFalse(document.complete)
+        self.assertLessEqual(len(document.visible), 30_100)
+        self.assertFalse(cl.read_pdf(plain_text_pdf(RULE_TEXT), seconds=-1).complete)
+
+    def test_a_document_on_an_unlisted_host_is_never_parsed(self):
+        web = FakeWeb({PDF_URL: redirect(EVIL + "x.pdf"), EVIL + "x.pdf": http_response(plain_text_pdf(RULE_TEXT), headers=PDF)})
+        with mock.patch.object(cl, "read_pdf", side_effect=AssertionError("parsed")):
+            result = run(web, PDF_URL, RULE)
+        self.assertEqual(result.outcome, cl.BLOCKED)
+        self.assertIn("off policy", result.detail)
+
     def test_unreadable_document_needs_a_person_and_a_pin(self):
         body = plain_text_pdf(RULE_TEXT, info=b"<</Encrypt 9 0 R>>")
         result = self.outcome(body)
@@ -900,7 +1150,8 @@ class RetryAndDeadlineTests(unittest.TestCase):
 
     def test_budget_exhausted_is_not_a_pass(self):
         result = run(FakeWeb({}), run_deadline=time.monotonic() - 1)
-        self.assertEqual(result.outcome, cl.NETWORK_ERROR)
+        self.assertEqual(result.outcome, cl.NOT_CHECKED)
+        self.assertTrue(result.unverified)
 
     def test_host_gate_limits_parallel_requests(self):
         gate = cl.HostGate(interval=0, default_limit=2)
@@ -953,6 +1204,13 @@ class ProxyTests(unittest.TestCase):
             transport = self.proxy(b"HTTP/1.1 200 OK\r\n\r\n", web)
             self.assertEqual(run(transport).outcome, cl.BLOCKED)
             self.assertEqual(len(transport.sockets), 1)
+
+    def test_every_hop_has_to_be_on_policy_behind_a_proxy(self):
+        """The proxy resolves names, so this could be a name for a private address."""
+        web = FakeWeb({NC_URL: redirect("https://127.0.0.1.nip.io/admin")})
+        transport = self.proxy(b"HTTP/1.1 200 OK\r\n\r\n", web)
+        self.assertEqual(run(transport).outcome, cl.BLOCKED)
+        self.assertEqual(len(transport.sockets), 1)
 
     def test_a_proxy_refusal_is_not_a_site_firewall(self):
         transport = self.proxy(b"HTTP/1.1 403 Forbidden\r\n\r\n")
@@ -1115,7 +1373,7 @@ class DataFileTests(unittest.TestCase):
             path.write_text('{"jurisdictions": [], "jurisdictions": []}', encoding="utf-8")
             with contextlib.redirect_stderr(io.StringIO()) as errors:
                 self.assertEqual(cl.main(["--data", str(path), "--offline-policy-check"]), 2)
-            self.assertIn("duplicate JSON key", errors.getvalue())
+            self.assertIn("data.json is not valid JSON: duplicate JSON key", errors.getvalue())
 
     def main(self, data, *arguments, transport=None):
         with tempfile.TemporaryDirectory() as folder:
@@ -1163,6 +1421,65 @@ class DataFileTests(unittest.TestCase):
         code, report, _ = self.main(data_file(), transport=Down({}))
         self.assertEqual((code, report["failing"], report["inconclusive"]), (3, 0, True))
 
+    def test_the_verdict_counts_what_was_not_confirmed(self):
+        data = data_file()
+        links = cl.collect_links(data)[0]
+        routes = {url: http_response(page("Boards", f"<h1>{cl.STATE_NAMES[refs[0].state]} nursing medical nurse aide</h1>"))
+                  for url, refs in links.items()}
+        for down, code, verdict in ((0, 0, "**passed**. 51 of 51 official links confirmed"),
+                                    (10, 0, "**No failures**. 41 of 51 official links confirmed"),
+                                    (11, 3, "**INCONCLUSIVE")):
+            with self.subTest(down=down):
+                answers = {**routes, **dict.fromkeys(list(routes)[:down], http_response("", 503))}
+                result, report, text = self.main(data, transport=FakeWeb(answers))
+                self.assertEqual((result, report["official_links"]["not_confirmed"]), (code, down))
+                self.assertIn(verdict, text)
+
+    def test_the_report_says_whether_addresses_were_checked(self):
+        for uses_proxy in (False, True):
+            with self.subTest(uses_proxy=uses_proxy):
+                web = FakeWeb({})
+                web.uses_proxy = uses_proxy
+                self.assertIs(self.main(data_file(), transport=web)[1]["addresses_vetted"], not uses_proxy)
+
+    def test_failing_rows_say_what_to_do(self):
+        data = data_file(dict.fromkeys(("nursing_bon_url", "cna_registry_url", "medical_md_url"), NC_URL))
+        _, _, text = self.main(data, "--only", "NC", transport=FakeWeb({NC_URL: http_response(page("Online casino", ""))}))
+        self.assertIn("Do not open it. Remove the link", text)
+        self.assertIn("data/jurisdictions_51.json", text)
+        self.assertNotIn(cl.ADVICE[cl.SOFT_404], text)
+        self.assertEqual(set(cl.ADVICE), cl.ALWAYS_FAIL | {cl.HTTP_ERROR, cl.NETWORK_ERROR})
+
+    def test_only_changed_links_are_checked(self):
+        old, new = data_file(), data_file({"cna_registry_url": NC_URL, "nursing_bon_url": "https://health.nc.gov/"})
+        new["jurisdictions"][0]["notes"] = "Edited, but no link changed."
+        web = FakeWeb({NC_URL: http_response(OFFICIAL)})
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "old.json")
+            path.write_text(json.dumps(old), encoding="utf-8")
+            code, report, _ = self.main(new, "--changed-from", str(path), transport=web)
+            self.assertEqual((code, [r["url"] for r in report["results"]]), (0, [NC_URL]))
+            code, report, _ = self.main(old, "--changed-from", str(path), transport=FakeWeb({}))
+            self.assertEqual((code, report["links"]), (0, 0))
+            moved = data_file({"pharmacy_url": "https://health.nc.gov/"})
+            _, report, _ = self.main(moved, "--changed-from", str(path), "--offline-policy-check")
+            self.assertEqual([r["url"] for r in report["results"]], ["https://health.nc.gov/"])
+
+    def test_the_report_starts_with_what_is_new(self):
+        data = data_file(dict.fromkeys(("nursing_bon_url", "cna_registry_url", "medical_md_url"), "https://www.ncbon.com/"))
+        good = page("North Carolina Board of Nursing", "<p>North Carolina: " + "nursing, medical, nurse aide. " * 2 + "</p>")
+        _, first, _ = self.main(data, "--only", "NC", transport=FakeWeb({"https://www.ncbon.com/": http_response(good)}))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "last.json")
+            path.write_text(json.dumps(first), encoding="utf-8")
+            for body, expected in ((good, "Nothing changed."), (good.replace("Board", "House"), "title changed"),
+                                   (page("Online casino", ""), "hijacked")):
+                with self.subTest(expected=expected):
+                    web = FakeWeb({"https://www.ncbon.com/": http_response(body)})
+                    _, _, text = self.main(data, "--only", "NC", "--previous", str(path), transport=web)
+                    self.assertIn(expected, text.split("## New since the last run")[1].split("##")[0])
+            self.assertLess(text.index("## New since"), text.index("## Failing"))
+
     def test_bad_arguments(self):
         for arguments in (["--only", "ZZ"], ["--workers", "0"], ["--json", "-", "--summary", "-"]):
             with self.subTest(arguments=arguments), contextlib.redirect_stderr(io.StringIO()):
@@ -1174,6 +1491,9 @@ class DataFileTests(unittest.TestCase):
         policy = cl.Policy.load(cl.DEFAULT_POLICY)
         self.assertIsNotNone(policy.denial("www.ncnar.org"))
         self.assertTrue(all(entry["reason"] for entry in policy.official.values()))
+        warnings = " ".join(cl.policy_warnings(policy, {}, [], False))
+        for host, entry in policy.official.items():
+            self.assertIs(f"giving the name {host}." in warnings, not entry["confirmed"])
 
 
 if __name__ == "__main__":

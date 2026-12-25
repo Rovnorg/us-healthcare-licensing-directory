@@ -22,18 +22,20 @@
 
 ## Rule values
 
-Many old values mixed the license renewal period with the continuing education period. The new file keeps them apart, so a changed renewal period often means the old number was the education window. "Not settled" means the review could not support any single number. The reason is in the `provenance_note`.
+Many old values mixed the license renewal period with the continuing education period. The new file keeps them apart, so a changed renewal period often means the old number was the education window.
+
+"No single number" means a reader saw the official text and it does not set one number of hours. Read `ce_basis` for how the requirement is met. "Not settled" means nobody could support a value. The reason is in the `provenance_note`.
 
 | State | License | Field | Old | New |
 |---|---|---|---:|---:|
 | Alaska | MD | Renewal fee, USD | 300 | 350 |
 | Alaska | DO | Renewal fee, USD | 300 | 350 |
-| Alaska | NP | Required hours | 30 | not settled |
+| Alaska | NP | Required hours | 30 | no single number |
 | Alaska | NP | Renewal fee, USD | 250 | 100 |
 | Alaska | PA | Required hours | 100 | not settled |
 | Alaska | PA | Renewal fee, USD | 250 | 150 |
-| Alaska | RN | Required hours | 30 | not settled |
-| Alaska | CRNA | Required hours | 30 | not settled |
+| Alaska | RN | Required hours | 30 | no single number |
+| Alaska | CRNA | Required hours | 30 | no single number |
 | Alaska | CRNA | Renewal fee, USD | 250 | 100 |
 | Alabama | MD | CE Broker required | yes | no |
 | Alabama | DO | CE Broker required | yes | no |
@@ -63,15 +65,17 @@ Many old values mixed the license renewal period with the continuing education p
 | California | CRNA | Renewal fee, USD | 340 | 150 |
 | Colorado | MD | Required hours | 0 | 30 |
 | Colorado | DO | Required hours | 0 | 30 |
-| Colorado | NP | Required hours | 0 | not settled |
-| Colorado | RN | Required hours | 0 | not settled |
-| Colorado | CRNA | Required hours | 0 | not settled |
+| Colorado | NP | Required hours | 0 | no single number |
+| Colorado | PA | Required hours | 0 | not settled |
+| Colorado | RN | Required hours | 0 | no single number |
+| Colorado | CRNA | Required hours | 0 | no single number |
 | Connecticut | MD | License renewal, months | 24 | 12 |
 | Connecticut | DO | License renewal, months | 24 | 12 |
 | Connecticut | NP | License renewal, months | 24 | 12 |
 | Connecticut | NP | Renewal fee, USD | 130 | not settled |
 | Connecticut | PA | License renewal, months | 24 | 12 |
 | Connecticut | PA | Renewal fee, USD | 155 | not settled |
+| Connecticut | RN | Required hours | 0 | not settled |
 | Connecticut | RN | Renewal fee, USD | 110 | not settled |
 | Connecticut | CRNA | License renewal, months | 24 | 12 |
 | Connecticut | CRNA | Renewal fee, USD | 130 | not settled |
@@ -83,7 +87,7 @@ Many old values mixed the license renewal period with the continuing education p
 | District of Columbia | RN | CE Broker required | yes | not settled |
 | District of Columbia | CRNA | CE Broker required | yes | not settled |
 | District of Columbia | CRNA | Renewal fee, USD | 145 | not settled |
-| Delaware | NP | Required hours | 30 | not settled |
+| Delaware | NP | Required hours | 30 | no single number |
 | Delaware | CRNA | Required hours | 30 | not settled |
 | Florida | MD | Renewal fee, USD | 360 | 355 |
 | Florida | DO | Renewal fee, USD | 429 | 405 |
@@ -93,18 +97,18 @@ Many old values mixed the license renewal period with the continuing education p
 | Georgia | MD | Renewal fee, USD | 250 | 230 |
 | Georgia | DO | CE Broker required | yes | no |
 | Georgia | DO | Renewal fee, USD | 250 | 230 |
-| Georgia | NP | Required hours | 30 | not settled |
+| Georgia | NP | Required hours | 30 | no single number |
 | Georgia | NP | Renewal fee, USD | 75 | not settled |
 | Georgia | PA | CE Broker required | yes | no |
 | Georgia | PA | Renewal fee, USD | 150 | 105 |
-| Georgia | RN | Required hours | 30 | not settled |
-| Georgia | CRNA | Required hours | 30 | not settled |
+| Georgia | RN | Required hours | 30 | no single number |
+| Georgia | CRNA | Required hours | 30 | no single number |
 | Georgia | CRNA | Renewal fee, USD | 75 | not settled |
 | Hawaii | MD | Renewal fee, USD | 360 | 402 |
 | Hawaii | DO | Renewal fee, USD | 360 | 312 |
 | Hawaii | NP | Renewal fee, USD | 196 | 36 |
 | Hawaii | PA | Renewal fee, USD | 250 | 150 |
-| Hawaii | RN | Required hours | 30 | not settled |
+| Hawaii | RN | Required hours | 30 | no single number |
 | Hawaii | CRNA | Renewal fee, USD | 196 | 36 |
 | Iowa | NP | Renewal fee, USD | 180 | 81 |
 | Iowa | CRNA | Renewal fee, USD | 180 | 81 |
@@ -112,7 +116,7 @@ Many old values mixed the license renewal period with the continuing education p
 | Idaho | DO | Renewal fee, USD | 400 | not settled |
 | Idaho | NP | Required hours | 30 | not settled |
 | Idaho | NP | Renewal fee, USD | 90 | 70 |
-| Idaho | PA | Required hours | 100 | not settled |
+| Idaho | PA | Required hours | 100 | no single number |
 | Idaho | PA | Renewal fee, USD | 150 | 84 |
 | Idaho | RN | Required hours | 15 | not settled |
 | Idaho | RN | Renewal fee, USD | 90 | 70 |
@@ -120,13 +124,15 @@ Many old values mixed the license renewal period with the continuing education p
 | Idaho | CRNA | Renewal fee, USD | 90 | 70 |
 | Illinois | MD | Renewal fee, USD | 210 | 543 |
 | Illinois | DO | Renewal fee, USD | 210 | 543 |
+| Indiana | MD | Required hours | 0 | not settled |
+| Indiana | DO | Required hours | 0 | not settled |
 | Indiana | NP | Renewal fee, USD | 50 | 10 |
 | Indiana | PA | Required hours | 100 | 0 |
 | Indiana | CRNA | Required hours | 30 | 0 |
-| Kansas | MD | Required hours | 50 | not settled |
+| Kansas | MD | Required hours | 50 | no single number |
 | Kansas | MD | CE Broker required | yes | not settled |
 | Kansas | MD | Renewal fee, USD | 330 | 360 |
-| Kansas | DO | Required hours | 50 | not settled |
+| Kansas | DO | Required hours | 50 | no single number |
 | Kansas | DO | CE Broker required | yes | not settled |
 | Kansas | DO | Renewal fee, USD | 330 | 360 |
 | Kansas | NP | CE Broker required | yes | no |
@@ -147,12 +153,12 @@ Many old values mixed the license renewal period with the continuing education p
 | Kentucky | CRNA | CE Broker required | yes | no |
 | Kentucky | CRNA | Renewal fee, USD | 120 | 55 |
 | Louisiana | NP | License renewal, months | 12 | 24 |
-| Louisiana | NP | Required hours | 30 | not settled |
+| Louisiana | NP | Required hours | 30 | no single number |
 | Louisiana | NP | CE Broker required | yes | not settled |
-| Louisiana | PA | Required hours | 50 | not settled |
+| Louisiana | PA | Required hours | 50 | no single number |
 | Louisiana | RN | CE Broker required | yes | not settled |
 | Louisiana | CRNA | License renewal, months | 12 | 24 |
-| Louisiana | CRNA | Required hours | 30 | not settled |
+| Louisiana | CRNA | Required hours | 30 | no single number |
 | Louisiana | CRNA | CE Broker required | yes | not settled |
 | Massachusetts | NP | NP transition hours | 4000 | none |
 | Maryland | MD | Renewal fee, USD | 486 | 512 |
@@ -164,6 +170,7 @@ Many old values mixed the license renewal period with the continuing education p
 | Maryland | NP | NP transition hours | 3000 | none |
 | Maine | MD | Required hours | 100 | 40 |
 | Maine | DO | Renewal fee, USD | 500 | not settled |
+| Maine | RN | Required hours | 0 | not settled |
 | Maine | NP | NP transition hours | 4160 | none |
 | Michigan | MD | CE Broker required | yes | no |
 | Michigan | DO | CE Broker required | yes | no |
@@ -180,13 +187,14 @@ Many old values mixed the license renewal period with the continuing education p
 | Missouri | MD | Renewal fee, USD | 100 | 147 |
 | Missouri | DO | License renewal, months | 24 | not settled |
 | Missouri | DO | Renewal fee, USD | 100 | 147 |
-| Missouri | NP | Required hours | 0 | not settled |
+| Missouri | NP | Required hours | 0 | no single number |
 | Missouri | NP | Renewal fee, USD | 150 | 85 |
 | Missouri | PA | License renewal, months | 24 | not settled |
 | Missouri | PA | Required hours | 100 | not settled |
 | Missouri | PA | Renewal fee, USD | 50 | 28 |
+| Missouri | RN | Required hours | 0 | not settled |
 | Missouri | RN | Renewal fee, USD | 80 | 85 |
-| Missouri | CRNA | Required hours | 0 | not settled |
+| Missouri | CRNA | Required hours | 0 | no single number |
 | Missouri | CRNA | Renewal fee, USD | 150 | 85 |
 | Mississippi | MD | License renewal, months | 24 | 12 |
 | Mississippi | MD | CE Broker required | yes | no |
@@ -226,7 +234,7 @@ Many old values mixed the license renewal period with the continuing education p
 | North Dakota | DO | Renewal fee, USD | 200 | 405 |
 | North Dakota | NP | CE Broker required | no | not settled |
 | North Dakota | NP | Renewal fee, USD | 140 | 80 |
-| North Dakota | PA | Required hours | 100 | not settled |
+| North Dakota | PA | Required hours | 100 | no single number |
 | North Dakota | PA | Renewal fee, USD | 100 | not settled |
 | North Dakota | RN | CE Broker required | no | not settled |
 | North Dakota | CRNA | CE Broker required | no | not settled |
@@ -235,7 +243,7 @@ Many old values mixed the license renewal period with the continuing education p
 | Nebraska | DO | Renewal fee, USD | 102 | 121 |
 | Nebraska | NP | Required hours | 40 | not settled |
 | Nebraska | NP | Renewal fee, USD | 123 | 68 |
-| Nebraska | CRNA | Required hours | 40 | not settled |
+| Nebraska | CRNA | Required hours | 40 | no single number |
 | Nebraska | CRNA | Renewal fee, USD | 123 | 68 |
 | New Hampshire | MD | CE Broker required | no | yes |
 | New Hampshire | MD | Renewal fee, USD | 360 | 413 |
@@ -283,21 +291,21 @@ Many old values mixed the license renewal period with the continuing education p
 | Oklahoma | DO | Renewal fee, USD | 200 | 250 |
 | Oklahoma | NP | Required hours | 24 | 15 |
 | Oklahoma | NP | Renewal fee, USD | 115 | 80 |
-| Oklahoma | RN | Required hours | 24 | not settled |
+| Oklahoma | RN | Required hours | 24 | no single number |
 | Oklahoma | CRNA | Required hours | 24 | 8 |
 | Oklahoma | CRNA | Renewal fee, USD | 115 | 80 |
 | Oklahoma | NP | NP transition hours | none | 6240 |
 | Oregon | MD | Renewal fee, USD | 536 | 756 |
 | Oregon | DO | Renewal fee, USD | 536 | 756 |
-| Oregon | NP | Required hours | 45 | not settled |
+| Oregon | NP | Required hours | 45 | no single number |
 | Oregon | NP | Renewal fee, USD | 195 | 205 |
 | Oregon | PA | Renewal fee, USD | 420 | 606 |
-| Oregon | RN | Required hours | 0 | not settled |
+| Oregon | RN | Required hours | 0 | no single number |
 | Oregon | RN | Renewal fee, USD | 145 | 245 |
-| Oregon | CRNA | Required hours | 45 | not settled |
+| Oregon | CRNA | Required hours | 45 | no single number |
 | Oregon | CRNA | Renewal fee, USD | 195 | 155 |
 | Pennsylvania | DO | Renewal fee, USD | 220 | 450 |
-| Pennsylvania | PA | Required hours | 100 | not settled |
+| Pennsylvania | PA | Required hours | 100 | no single number |
 | Pennsylvania | CRNA | Renewal fee, USD | 122 | 61 |
 | Rhode Island | NP | Renewal fee, USD | 145 | not settled |
 | Rhode Island | PA | Renewal fee, USD | 110 | not settled |
@@ -311,19 +319,22 @@ Many old values mixed the license renewal period with the continuing education p
 | South Carolina | NP | Renewal fee, USD | 105 | 145 |
 | South Carolina | PA | CE Broker required | yes | no |
 | South Carolina | PA | Renewal fee, USD | 110 | 45 |
-| South Carolina | RN | Required hours | 30 | not settled |
+| South Carolina | RN | Required hours | 30 | no single number |
 | South Carolina | RN | CE Broker required | yes | not settled |
-| South Carolina | CRNA | Required hours | 30 | not settled |
+| South Carolina | CRNA | Required hours | 30 | no single number |
 | South Carolina | CRNA | CE Broker required | yes | not settled |
 | South Dakota | MD | License renewal, months | 12 | 24 |
+| South Dakota | MD | Required hours | 0 | not settled |
 | South Dakota | MD | Renewal fee, USD | 200 | 400 |
 | South Dakota | DO | License renewal, months | 12 | 24 |
+| South Dakota | DO | Required hours | 0 | not settled |
 | South Dakota | DO | Renewal fee, USD | 200 | 400 |
-| South Dakota | NP | Required hours | 0 | not settled |
+| South Dakota | NP | Required hours | 0 | no single number |
 | South Dakota | NP | Renewal fee, USD | 115 | 95 |
 | South Dakota | PA | License renewal, months | 24 | 12 |
 | South Dakota | PA | Required hours | 100 | 30 |
-| South Dakota | CRNA | Required hours | 0 | not settled |
+| South Dakota | RN | Required hours | 0 | not settled |
+| South Dakota | CRNA | Required hours | 0 | no single number |
 | South Dakota | CRNA | Renewal fee, USD | 115 | 95 |
 | Tennessee | MD | CE Broker required | yes | no |
 | Tennessee | MD | Renewal fee, USD | 510 | 310 |
@@ -334,7 +345,7 @@ Many old values mixed the license renewal period with the continuing education p
 | Tennessee | NP | Renewal fee, USD | 110 | 150 |
 | Tennessee | PA | CE Broker required | yes | not settled |
 | Tennessee | PA | Renewal fee, USD | 145 | 185 |
-| Tennessee | RN | Required hours | 5 | not settled |
+| Tennessee | RN | Required hours | 5 | no single number |
 | Tennessee | RN | CE Broker required | yes | no |
 | Tennessee | RN | Renewal fee, USD | 100 | 140 |
 | Tennessee | CRNA | Required hours | 5 | 2 |
@@ -349,27 +360,27 @@ Many old values mixed the license renewal period with the continuing education p
 | Texas | CRNA | Renewal fee, USD | 129 | 54 |
 | Utah | MD | Renewal fee, USD | 223 | not settled |
 | Utah | DO | Renewal fee, USD | 223 | not settled |
-| Utah | NP | Required hours | 30 | not settled |
+| Utah | NP | Required hours | 30 | no single number |
 | Utah | NP | Renewal fee, USD | 110 | 78 |
 | Utah | PA | Renewal fee, USD | 123 | not settled |
 | Utah | RN | Renewal fee, USD | 63 | 68 |
-| Utah | CRNA | Required hours | 30 | not settled |
+| Utah | CRNA | Required hours | 30 | no single number |
 | Utah | CRNA | Renewal fee, USD | 110 | 78 |
 | Virginia | MD | Required hours | 60 | 30 |
 | Virginia | DO | Required hours | 60 | 30 |
-| Virginia | NP | Required hours | 40 | not settled |
+| Virginia | NP | Required hours | 40 | no single number |
 | Virginia | NP | Renewal fee, USD | 155 | not settled |
-| Virginia | PA | Required hours | 100 | not settled |
-| Virginia | CRNA | Required hours | 40 | not settled |
+| Virginia | PA | Required hours | 100 | no single number |
+| Virginia | CRNA | Required hours | 40 | no single number |
 | Virginia | CRNA | Renewal fee, USD | 155 | not settled |
 | Virginia | NP | NP transition hours | 9000 | 5400 |
 | Vermont | DO | Renewal fee, USD | 360 | not settled |
-| Vermont | NP | Required hours | 0 | not settled |
+| Vermont | NP | Required hours | 0 | no single number |
 | Vermont | NP | Renewal fee, USD | 260 | 145 |
 | Vermont | PA | Renewal fee, USD | 170 | 215 |
 | Vermont | RN | Required hours | 0 | 20 |
 | Vermont | RN | Renewal fee, USD | 190 | 220 |
-| Vermont | CRNA | Required hours | 0 | not settled |
+| Vermont | CRNA | Required hours | 0 | no single number |
 | Vermont | CRNA | Renewal fee, USD | 260 | 145 |
 | Washington | MD | License renewal, months | 48 | 24 |
 | Washington | MD | Renewal fee, USD | 742 | 996 |
@@ -381,7 +392,7 @@ Many old values mixed the license renewal period with the continuing education p
 | Wisconsin | MD | Renewal fee, USD | 141 | 120 |
 | Wisconsin | DO | Renewal fee, USD | 141 | 120 |
 | Wisconsin | NP | Renewal fee, USD | 73 | 110 |
-| Wisconsin | RN | Required hours | 0 | not settled |
+| Wisconsin | RN | Required hours | 0 | no single number |
 | Wisconsin | RN | Renewal fee, USD | 57 | 73 |
 | Wisconsin | CRNA | Renewal fee, USD | 73 | 110 |
 | Wisconsin | NP | NP transition hours | none | 3840 |

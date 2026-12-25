@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
 """Content-verified link checker for the licensing directory.
 
-Why this exists: www.ncnar.org, an old North Carolina nurse aide registry domain,
-kept answering HTTP 200 after it stopped belonging to the state. A status code
-proves that something answered. It does not prove who answered. So a link passes
-here only when all of these hold:
+Why this exists: a search index shows gambling pages under www.ncnar.org, an old
+North Carolina nurse aide registry domain. A checker that trusts a status code
+alone could pass it. A status code proves that something answered. It does not
+prove who answered. So a link passes here only when all of these hold:
 
   1. every address and redirect hop is safe to contact,
   2. the final host is governed by policy (.gov, .mil, state.xx.us, or a host
      listed with a reason in link_policy.json),
-  3. nothing on the page looks parked, for sale, or injected with spam, and
-  4. the page names the jurisdiction and the subject the data file claims. For
-     statutes and rules, a host the state itself controls also identifies the
-     jurisdiction. PDFs are searched the same way, or pinned by SHA-256.
+  3. nothing on the page matches the known wording of parked pages, sale pages or
+     injected spam, and no redirect, refresh, full-page frame or plainly written
+     script leads off policy, and
+  4. the page names the jurisdiction and the subject the data file claims, not only
+     in its title. For statutes and rules, a host the state itself controls also
+     identifies the jurisdiction. PDFs are searched the same way, or pinned by SHA-256.
+
+What it cannot see: scripts in the page are read but never run, so a redirect that is
+disguised or sits in a script file is missed. External style sheets are not loaded, and
+only common ways of hiding text are known. Images are not read. A careful copy of an
+official page that avoids the known spam wording can pass. A passing link is evidence,
+not proof.
 
 Python 3.11+, standard library only.
 
@@ -20,21 +28,26 @@ Usage:
   python scripts/check_links.py --offline-policy-check
   python scripts/check_links.py --json report.json --summary report.md
   python scripts/check_links.py --only NC,TN --strict
+  python scripts/check_links.py --changed-from old.json     only links added or changed since old.json
+      add --changed-policy-from old-policy.json for links whose policy entry changed
+  python scripts/check_links.py --previous last-report.json  list what is new since that run first
 
 Exit codes:
   0  nothing failed
   1  at least one link or data check failed
   2  the checker could not run (bad arguments, policy file or data file)
-  3  inconclusive: most official links could not be verified, so a green result
-     would be misleading
+  3  inconclusive: more than a fifth of the official links could not be verified, so
+     a green result would be misleading
 """
 from __future__ import annotations
 
 import argparse
 import base64
+import bisect
 import collections
 import concurrent.futures
 import contextlib
+import copy
 import dataclasses
 import datetime
 import functools
@@ -43,6 +56,7 @@ import html
 import http.client
 import io
 import ipaddress
+import itertools
 import json
 import os
 import re
@@ -76,8 +90,13 @@ MAX_DOCUMENT_BYTES = 8 * 1024 * 1024  # wire and decoded cap for PDF documents
 MAX_GZIP_MEMBERS = 16
 MAX_PROXY_HEAD_BYTES = 16 * 1024
 MAX_ADDRESSES_TRIED = 3
-PARSE_SECONDS = 15.0
+MAX_PDF_CODES = 200_000  # character codes read from all ToUnicode tables of one PDF
+MAX_PDF_TEXT_CHARS = 12_000_000  # text rebuilt from one PDF, all readings together
+MAX_PAGE_TEXT = 3_000_000  # characters searched in each part of a page
+PARSE_SECONDS = 15.0  # CPU time to parse one page, and to search it
 SHORT_PAGE_CHARS = 1500
+EMPTY_PAGE_CHARS = 200
+CONFIRMATION_DAYS = 180  # how long a person's dated confirmation counts
 
 # Outcome classes.
 OK = "ok"
@@ -88,14 +107,31 @@ HIJACKED = "hijacked_or_parked"
 HTTP_ERROR = "http_error"
 NETWORK_ERROR = "network_error"
 BLOCKED = "blocked_by_policy"
-OUTCOMES = (HIJACKED, BLOCKED, CONTENT_MISMATCH, SOFT_404, HTTP_ERROR, WAF_GATED, NETWORK_ERROR, OK)
+NOT_CHECKED = "not_checked"
+OUTCOMES = (HIJACKED, BLOCKED, CONTENT_MISMATCH, SOFT_404, HTTP_ERROR, WAF_GATED, NETWORK_ERROR, NOT_CHECKED, OK)
 ALWAYS_FAIL = frozenset({HIJACKED, BLOCKED, CONTENT_MISMATCH, SOFT_404})
+ADVICE = {
+    HIJACKED: "Do not open it. Remove the link from the data file today, then find the government page. If the "
+              "detail names a confirmed_urls entry, the words can also be an official notice on a government page.",
+    BLOCKED: "Use the government address, or a page that does not lead to that host. Add the host to "
+             "official_hosts only with evidence.",
+    CONTENT_MISMATCH: "Open it. Replace the link if the page is wrong. If the page is right, add the "
+                      "url_overrides, pinned_documents or confirmed_urls entry that the detail names.",
+    SOFT_404: "Find the new official page and replace the link.",
+    HTTP_ERROR: "Find the new official page and replace the link.",
+    NETWORK_ERROR: "The name is dead, so anyone may be able to register it. Replace the link today.",
+}
+# What a dated confirmed_urls entry may cover. Two more take a list, separated by ", ":
+# "leads_to HOST" for a script, frame, refresh or mention that a person found harmless, and
+# "wording PHRASE" for an official notice on a government host that uses words from the
+# spam list. A host that is not a government host can change hands, so it gets no "wording".
+COVERS = frozenset({"app_shell", "redirect_loop", "http_hop", "no_answer", "hidden_words", "missing_page_words"})
 
 # Hosts that can never pass, whatever link_policy.json says. Subdomains included.
 HARD_DENIED_HOSTS = {
     "ncnar.org": (
-        "Former North Carolina nurse aide registry domain. It answered HTTP 200 while serving "
-        "unrelated content. The state registry is published under ncdhhs.gov."
+        "Former North Carolina nurse aide registry domain. A search index shows gambling pages under "
+        "it. The state registry is published under ncdhhs.gov."
     ),
 }
 
@@ -162,7 +198,7 @@ FIELD_TERMS = {
     "nurse_aide_registry.guidance_urls": NURSE_AIDE_TERMS,
     "nurse_aide_registry.related_lookups.url": (*NURSING_TERMS, *NURSE_AIDE_TERMS, "credential", "license"),
     "prestart_checks.official_url{abuse_or_misconduct_registry}": REGISTRY_CHECK_TERMS,
-    "prestart_checks.official_url{fingerprint_background}": BACKGROUND_CHECK_TERMS,
+    "prestart_checks.official_url{criminal_background}": BACKGROUND_CHECK_TERMS,
     "prestart_checks.official_url{fair_chance_hiring}": CONVICTION_TERMS,
     "np_source_url": NURSING_TERMS,
     "renewal_rules.MD.source_url": MEDICAL_TERMS,
@@ -202,30 +238,107 @@ PARKED_PHRASES = (
     "expired domain", "renew this domain", "domain is parked", "domain parked", "parked domain",
     "domain parking", "parked free", "this domain was registered", "domain has been registered",
     "hugedomains", "sedo domain", "account suspended", "account has been suspended",
-    "this site has been suspended",
+    "this site has been suspended", "this domain name is available", "this domain is available",
+    "domain name may be available", "domain may be available",
 )
+# A board may warn that a look-alike name is for sale. A sale page speaks of "this domain".
+PARKED = frozenset(PARKED_PHRASES)
+PARKED_MASKS = tuple(f"{word} domain{name}" for word in ("that", "another", "look-alike", "lookalike", "fake", "former")
+                     for name in ("", " name"))
 GAMBLING_PHRASES = (
     "online casino", "online casinos", "casino online", "live casino", "casino bonus", "crypto casino",
     "no deposit bonus", "free spins", "slot online", "online slots", "slot gacor", "situs slot",
     "situs judi", "judi online", "judi bola", "bandar togel", "togel", "agen slot", "pragmatic play",
     "maxwin", "sportsbook", "sportsbooks", "betting sites", "online betting", "online poker",
-    "poker online", "baccarat", "sbobet", "casino", "betting",
+    "poker online", "baccarat", "sbobet", "bet365", "1xbet", "slot88", "slot777", "gacor", "situs toto",
+    "toto macau", "toto slot", "bandar toto", "agen toto", "rtp live", "rtp slot", "link alternatif",
+    "deposit pulsa", "kasino", "bahis", "deneme bonusu", "ka\u00e7ak iddaa", "nh\u00e0 c\u00e1i",
+    "c\u00e1 c\u01b0\u1ee3c", "n\u1ed5 h\u0169", "t\u00e0i x\u1ec9u", "casino en l\u00ednea",
+    "tragamonedas", "apuestas deportivas", "cassino", "apostas esportivas", "casino en ligne",
+    "\u043a\u0430\u0437\u0438\u043d\u043e",  # Russian: casino
+    "\u0441\u0442\u0430\u0432\u043a\u0438 \u043d\u0430 \u0441\u043f\u043e\u0440\u0442",  # Russian: sports bets
+    "\u0e2a\u0e25\u0e47\u0e2d\u0e15", "\u0e1a\u0e32\u0e04\u0e32\u0e23\u0e48\u0e32",  # Thai: slot, baccarat
+    "\u0e04\u0e32\u0e2a\u0e34\u0e42\u0e19", "\u0e41\u0e17\u0e07\u0e1a\u0e2d\u0e25",  # Thai: casino, football bets
+    "\u8d4c\u573a", "\u8ced\u5834", "\u535a\u5f69", "\u767e\u5bb6\u4e50", "\u767e\u5bb6\u6a02",  # Chinese: casino, gambling, baccarat
+    "\u5a31\u4e50\u57ce", "\u5a1b\u6a02\u57ce", "\u30ab\u30b8\u30ce",  # Chinese: casino; Japanese: casino
+    "\uce74\uc9c0\ub178", "\ubc14\uce74\ub77c", "\ud1a0\ud1a0\uc0ac\uc774\ud2b8",  # Korean: casino, baccarat, betting site
+    "real money slots", "slots for real money", "play slots", "real money casino", "casino games", "casino site",
+    "casino sites", "top rated casino", "best casino", "best casinos", "bonus spins", "win real money",
+    "gambling site", "gambling sites", "betting tips", "betting odds", "bookmaker odds", "spielautomaten", "echtgeld",
+    "gl\u00fccksspiel", "gokkasten", "canl\u0131 bahis", "slot machine gratis", "kasyno", "zak\u0142ady bukmacherskie",
+    "kumarhane",
+    "casino", "casinos", "betting", "poker", "roulette", "blackjack", "jackpot", "jackpots", "slots", "slot machine",
+    "slot machines", "real money", "real cash", "welcome bonus", "wager", "wagers", "gambling", "bookmaker", "bookmakers",
+    "parlay", "parlays", "sweepstakes", "scratch card", "scratch cards", "free bet", "free bets",
 )
 ADULT_PHRASES = (
     "porn", "porno", "pornhub", "xvideos", "xxx videos", "sex cams", "live sex", "sex videos",
-    "hentai", "escort service", "escort services", "call girls", "onlyfans leaks",
+    "hentai", "call girls", "onlyfans leaks", "nude cams", "cam girls", "camgirls", "sex chat", "erotic massage", "milf",
+    "xxx movies", "adult dating", "hookup tonight", "escorts near", "hot escorts", "vip escorts", "female escorts",
+    "naked girls", "naked women", "nude girls", "nude women", "nude photos", "sexy girls",
+    "nude", "nudes", "naked", "escorts", "escort service", "escort services", "hookup", "hookups", "erotic",
+)
+DRUGS = (
+    "viagra", "cialis", "levitra", "xanax", "tramadol", "ambien", "oxycodone", "oxycontin", "hydrocodone", "percocet",
+    "vicodin", "adderall", "phentermine", "modafinil", "valium", "klonopin", "ativan", "fentanyl", "ozempic",
+    "semaglutide", "wegovy", "ivermectin", "tadalafil", "sildenafil", "gabapentin",
 )
 PHARMA_PHRASES = (
-    "buy viagra", "cheap viagra", "generic viagra", "viagra online", "order viagra", "buy cialis",
-    "cheap cialis", "generic cialis", "cialis online", "order cialis", "levitra online", "kamagra",
-    "buy xanax", "xanax online", "buy tramadol", "tramadol online", "buy ambien", "buy oxycodone",
-    "buy adderall", "buy ivermectin", "buy ozempic", "canadian pharmacy online",
-    "no prescription needed", "no prescription required",
+    "generic viagra", "viagra online", "generic cialis", "cialis online", "levitra online", "kamagra", "xanax online",
+    "tramadol online", "canadian pharmacy online",
+    *(f"{verb} {drug}" for drug in DRUGS for verb in ("buy", "order", "cheap", "purchase")),
+    *(f"{verb} {drug} online" for drug in DRUGS for verb in ("order", "purchase")),
+    *(f"{drug} {offer}" for drug in DRUGS for offer in ("without prescription", "no prescription", "online overnight")),
+    "no prescription needed", "no prescription required", "no script needed",
 )
-# Single words that prove something only in a title or main heading. A state
-# portal menu may link to its gaming commission.
-HEADLINE_ONLY_PHRASES = frozenset({"casino", "betting"})
-SPAM_GROUPS = (("gambling", GAMBLING_PHRASES), ("adult", ADULT_PHRASES), ("pharma spam", PHARMA_PHRASES))
+LOAN_PHRASES = (
+    "payday loans online", "no credit check", "bad credit loan", "bad credit loans", "bad credit ok", "instant loan",
+    "instant loans", "instant loan approval", "same day cash", "same day loan", "same day loans", "quick cash loan",
+    "quick cash loans", "fast cash loan", "fast cash loans", "guaranteed approval", "double your bitcoin",
+    "double your crypto", "bitcoin doubler", "crypto doubler",
+    "payday loan", "payday loans", "title loan", "title loans", "cash advance", "cash advances", "bad credit",
+    "loan approval", "fast cash", "quick cash", "forex", "bitcoin", "crypto",
+)
+ESSAY_PHRASES = (
+    "essay writing service", "essay writing services", "write my essay", "write my paper", "write my nursing",
+    "nursing essay writing", "pay someone to write",
+)
+# These prove something only in a title or main heading, or when several different ones
+# appear together. A state portal menu may link to its gaming commission.
+WEAK_PHRASES = frozenset({
+    "casino", "casinos", "betting", "poker", "roulette", "blackjack", "jackpot", "jackpots", "slots", "slot machine",
+    "slot machines", "real money", "real cash", "welcome bonus", "wager", "wagers", "gambling", "bookmaker", "bookmakers",
+    "parlay", "parlays", "sweepstakes", "scratch card", "scratch cards", "free bet", "free bets",
+    "nude", "nudes", "naked", "escorts", "escort service", "escort services", "hookup", "hookups", "erotic",
+    "payday loan", "payday loans", "title loan", "title loans", "cash advance", "cash advances", "bad credit",
+    "loan approval", "fast cash", "quick cash", "forex", "bitcoin", "crypto",
+})
+WEAK_PHRASES_TOGETHER = 4
+# Ordinary uses of those words on official pages.
+WEAK_MASKS = (
+    "problem gambling", "compulsive gambling", "responsible gambling", "gambling disorder", "gambling addiction",
+    "gambling help", "time slots", "appointment slots", "test slots", "testing slots", "exam slots", "available slots",
+    "open slots", "interview slots", "naked eye",
+)
+# Pharmacy boards print these in naloxone notices and in warnings about rogue sellers, and
+# practice rules say who may order a medicine. They count only beside an offer to sell.
+SUPPORTING_PHRASES = frozenset({
+    "no prescription needed", "no prescription required", "no script needed",
+    *(f"{verb} {drug}" for drug in DRUGS for verb in ("order", "purchase")),
+})
+# No official page has a use for these, so a single one anywhere is enough.
+DECISIVE_PHRASES = frozenset({
+    "slot gacor", "gacor", "situs slot", "situs judi", "judi online", "judi bola", "bandar togel", "togel", "agen slot",
+    "maxwin", "sbobet", "1xbet", "slot88", "slot777", "situs toto", "toto macau", "toto slot", "bandar toto", "agen toto",
+    "rtp slot", "deposit pulsa", "deneme bonusu", "ka\u00e7ak iddaa", "pornhub", "xvideos",
+})
+SPAM_GROUPS = (("gambling", GAMBLING_PHRASES), ("adult", ADULT_PHRASES), ("pharma spam", PHARMA_PHRASES),
+               ("loan spam", LOAN_PHRASES), ("essay spam", ESSAY_PHRASES))
+SPAM_REPEATS = 3  # one phrase this often is enough, however long the page is
+# Looked for in link targets, where hyphens, dots and slashes stand for spaces.
+LINK_PHRASES = tuple(p for g in (*(phrases for _, phrases in SPAM_GROUPS), PARKED_PHRASES)
+                     for p in g if p not in WEAK_PHRASES | SUPPORTING_PHRASES)
+SPAM_LINKS = 2
 PARKING_HOSTS = (
     "sedoparking.com", "parkingcrew.net", "bodis.com", "parklogic.com", "above.com", "afternic.com",
     "hugedomains.com", "dan.com", "sedo.com", "domainmarket.com", "parking.godaddy.com",
@@ -258,6 +371,7 @@ WAF_TEXT = (
     ("Incapsula", "incapsula incident id"),
     ("Imperva", "additional security check is required"),
     ("F5", "the requested url was rejected. please consult with your administrator"),
+    ("F5", "please enable javascript to view the page content"),
     ("Akamai", "errors.edgesuite.net"),
     ("PerimeterX", "press & hold to confirm you are"),
     ("generic", "verify you are human"),
@@ -271,11 +385,24 @@ WAF_RESOURCES = (
     ("Incapsula", "_incapsula_resource"),
     ("AWS WAF", "awswaf.com"),
     ("DataDome", "captcha-delivery.com"),
+    ("F5", "/tspd/"),
 )
+# A CAPTCHA widget counts only when the page shows almost nothing else and does not
+# name what it should. Real lookup forms carry the same widgets.
+CAPTCHA_RESOURCES = ("google.com/recaptcha", "recaptcha.net/recaptcha", "hcaptcha.com", "challenges.cloudflare.com/turnstile")
+# Services that ordinary pages open on request: translation, site search, a quick exit from
+# an abuse page, a share button. Nobody can take these names over, so a script that goes to
+# one of these paths is noted and does not fail.
+HELPER_PLACES = {
+    "translate.google.com": ("/",), "www.google.com": ("/search", "/maps"), "www.weather.com": ("/",), "weather.com": ("/",),
+    "www.microsoft.com": ("/",), "support.microsoft.com": ("/",), "www.facebook.com": ("/sharer", "/share"),
+    "twitter.com": ("/intent", "/share"), "x.com": ("/intent", "/share"), "www.linkedin.com": ("/sharing", "/shareArticle"),
+}
 # Challenge services that work by redirecting the visitor to their own host.
 WAF_HOSTS = {"perfdrive.com": "Radware", "captcha-delivery.com": "DataDome"}
 WAF_STATUSES_EXCLUDED = frozenset({404, 410})
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+SLOW_REFRESH = 10  # seconds. A page that stays this long is a page the visitor reads
 
 
 class ConfigError(Exception):
@@ -285,20 +412,21 @@ class ConfigError(Exception):
 class CheckError(Exception):
     """A single link stopped with a known outcome."""
 
-    def __init__(self, outcome, detail, *, retryable=False, permanent=False):
+    def __init__(self, outcome, detail, *, retryable=False, permanent=False, cause=""):
         super().__init__(detail)
         self.outcome = outcome
         self.detail = detail
         self.retryable = retryable
         self.permanent = permanent
+        self.cause = cause  # what a confirmed_urls entry would have to cover
 
 
-def network_error(detail, *, retryable=True, permanent=False):
-    return CheckError(NETWORK_ERROR, detail, retryable=retryable, permanent=permanent)
+def network_error(detail, *, retryable=True, permanent=False, cause=""):
+    return CheckError(NETWORK_ERROR, detail, retryable=retryable, permanent=permanent, cause=cause)
 
 
-def blocked(detail):
-    return CheckError(BLOCKED, detail)
+def blocked(detail, cause=""):
+    return CheckError(BLOCKED, detail, cause=cause)
 
 
 # --- URL and address safety ---------------------------------------------------
@@ -762,17 +890,27 @@ def fetch(transport, target, *, total_timeout, op_timeout):
     except CheckError:
         raise
     except TimeoutError:
-        raise network_error("timed out") from None
+        raise network_error("timed out", cause="no_answer") from None
     except ssl.SSLCertVerificationError as exc:
         raise network_error(
             f"TLS certificate not trusted: {getattr(exc, 'verify_message', '') or exc}", retryable=False
         ) from None
     except (OSError, http.client.HTTPException) as exc:
         reason = str(exc) or type(exc).__name__
-        raise network_error(f"{type(exc).__name__}: {reason[:200]}") from None
+        raise network_error(f"{type(exc).__name__}: {reason[:200]}", cause="no_answer") from None
 
 
 # --- HTML ---------------------------------------------------------------------
+
+class TooMuch(Exception):
+    """The page needs more work than one link is worth, so it stays unverified."""
+
+
+def check_time(end):
+    """Stop when this thread has used its CPU time for one page."""
+    if time.thread_time() > end:
+        raise TooMuch("the page took too long to parse")
+
 
 _VOID = frozenset({
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
@@ -783,82 +921,756 @@ _INLINE = frozenset({
     "font", "i", "ins", "kbd", "label", "mark", "q", "s", "samp", "small", "span", "strike", "strong",
     "sub", "sup", "time", "tt", "u", "var", "wbr",
 })
-_IMPLIED_CLOSE = frozenset({"p", "li", "dt", "dd", "tr", "td", "th", "option", "optgroup"})
+# How a browser ends elements that the page leaves open, from the tree building rules of the
+# HTML standard. Otherwise one hidden row or paragraph that is never closed would hide the
+# rest of the page, or a stray end tag would show what a browser hides.
+_HEADINGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6"})
+_BLOCKS = _HEADINGS | frozenset(
+    "address article aside blockquote center details dialog dir div dl fieldset figcaption figure footer form header hgroup hr "
+    "main menu nav ol p pre search section summary table ul li dt dd".split())
+_FORMATTING = frozenset({"a", "b", "big", "code", "em", "font", "i", "s", "small", "strike", "strong", "tt", "u"})
+_TABLE_PARTS = frozenset({"table", "tbody", "thead", "tfoot", "tr"})
+_ONLY_IN_TABLE = _TABLE_PARTS - {"table"} | {"td", "th", "caption", "colgroup", "col"}  # ignored anywhere else
+_IN_TABLE = _ONLY_IN_TABLE | {"table", "script", "style", "template"}
+_TABLE_SCOPE = frozenset({"table", "template"})
+_SCOPE = _TABLE_SCOPE | {"td", "th", "caption", "object", "marquee", "applet", "select"}
+_CELLS = _SCOPE - {"table", "select"}
+_LIST_SCOPE = _SCOPE | {"ol", "ul"}
+_ITEM_SCOPE = _SCOPE | (_BLOCKS - {"address", "div", "p", "li", "dt", "dd"})
+_ENDS_P = (frozenset({"p"}), _SCOPE | {"button"})
+_CLOSES = {  # start tag: pairs of (the open elements it ends, the elements that shield them)
+    **dict.fromkeys(_BLOCKS, (_ENDS_P,)),
+    "li": ((frozenset({"li"}), _ITEM_SCOPE), _ENDS_P),
+    **dict.fromkeys(("dt", "dd"), ((frozenset({"dt", "dd"}), _ITEM_SCOPE), _ENDS_P)),
+    **dict.fromkeys(("td", "th"), ((frozenset({"td", "th", "caption"}), _TABLE_SCOPE),)),
+    "tr": ((frozenset({"tr", "td", "th", "caption"}), _TABLE_SCOPE),),
+    **dict.fromkeys(("tbody", "thead", "tfoot"), ((_IN_TABLE - _TABLE_SCOPE, _TABLE_SCOPE),)),
+    "button": ((frozenset({"button"}), _SCOPE),),
+    "table": (_ENDS_P, (frozenset({"table"}), _CELLS | _BLOCKS - {"table"})),
+    "option": ((frozenset({"option"}), frozenset({"select", "optgroup"})),),
+    "optgroup": ((frozenset({"option", "optgroup"}), frozenset({"select"})),),
+}
 _NOT_RENDERED = frozenset({"script", "style", "template", "noframes", "noembed", "iframe", "textarea"})
 _FOREIGN = frozenset({"svg", "math"})
-_HIDDEN_STYLE = re.compile(
-    r"display:none|visibility:hidden|font-size:0(?:px|em|rem|pt|%)?(?:;|!|$)|(?:left|top|text-indent):-\d{3,}"
-)
-_META_REFRESH = re.compile(r"\s*(\d+)(?:\.\d*)?\s*[;,]?\s*(?:url\s*=\s*)?(['\"]?)(.*)", re.I | re.S)
+_ENDS_FOREIGN = _HEADINGS | _FORMATTING - {"a", "font"} | frozenset(
+    "blockquote body br center dd div dl dt embed hr img li menu meta ol p pre span sub sup table ul var".split())
+# Fallback text that a browser shows only when it cannot show the element.
+_FALLBACK = frozenset({"datalist", "video", "audio", "object", "canvas"})
+_RAW_TEXT = frozenset({"script", "style", "iframe", "noembed", "noframes", "noscript", "xmp"})  # no tags inside, only text
 _JOIN = "\x01"  # an inline tag boundary: words may or may not be joined across it
+_GAP = re.compile(r"\s")
+_NOT_LATIN = re.compile(r"[^\W\d_a-zA-Z\u00aa-\u02af\u1e00-\u1eff]")
+_EMPTY_COMMENT = re.compile(r"<!---?>")
+_QUOTED = re.compile(r"\"[^\"]*\"?|'[^']*'?")
+_SOURCE = re.compile(r"\bsrc\s*=\s*[\"']?([^\"'\s<>]{1,2000})", re.I)
+_META_REFRESH = re.compile(r"\s*(\d+|(?=\.))[\d.]*\s*[;,]?\s*(?:url\s*=\s*)?(['\"]?)(.*)", re.I | re.S)
+
+
+def browser_markup(markup):
+    """Undo two readings of HTMLParser that differ from a browser and could hide the rest of a page.
+
+    "<!-->" is a whole comment, and outside SVG "<![CDATA[" ends at the next ">".
+    """
+    return _EMPTY_COMMENT.sub("", markup).replace("<![", "<?[")
+
+
+def parse_refresh(value):
+    """(seconds, address) from a Refresh header or a meta refresh, or None."""
+    match = _META_REFRESH.match(value or "")
+    if not match:
+        return None
+    address = match.group(3)
+    if match.group(2):
+        address = address.split(match.group(2), 1)[0]
+    return int(match.group(1)[:9] or 0), address.strip()
+
+
+def resolve(address, base):
+    """The full address, read the way a browser reads it, or "" when it cannot be read."""
+    address = re.sub(r"[\t\r\n]", "", address).lstrip("".join(map(chr, range(33))))
+    address = re.sub(r"^((?:https?:)?)[\\/]{2,}", r"\1//", address, flags=re.I)
+    with contextlib.suppress(ValueError):
+        return urljoin(base, address)
+    return ""
+
+
+def link_host(address, base="https://page.invalid/"):
+    """The host an address on a page points to, or "" when it cannot be read."""
+    with contextlib.suppress(ValueError):
+        host = unquote(urlsplit(resolve(address, base).replace("\\", "/")).hostname or "")
+        if not host.isascii():  # browsers fold full-width letters and dots, and drop invisible characters
+            host = re.sub("[\u00ad\u200b-\u200d\u2060\ufeff]", "", unicodedata.normalize("NFKC", host)).replace("\u3002", ".")
+        return host.lower().rstrip(".")
+    return ""
+
+
+def data_text(address):
+    """The text inside a data: address, or ""."""
+    head, comma, body = address.lstrip()[5:].partition(",")
+    if not comma or address.lstrip()[:5].lower() != "data:":
+        return ""
+    raw = unquote(body, "latin-1").encode("latin-1", "replace")
+    if head.lower().rstrip().endswith("base64"):
+        try:
+            raw = base64.b64decode(raw + b"==")
+        except ValueError:
+            return ""
+    return raw.decode("utf-8", "replace")
+
+
+# Styles. Only what the page itself carries is read: style attributes and <style> blocks.
+# Sizes are judged for a window of 1280 by 800 pixels.
+WINDOW_WIDTH, WINDOW_HEIGHT = 1280, 800
+TALL_PIXELS = 600
+MAX_STYLE_RULES = 50_000
+_UNITS = {
+    "": 1, "px": 1, "pt": 4 / 3, "pc": 16, "in": 96, "cm": 37.8, "mm": 3.78, "em": 16, "rem": 16, "ex": 8, "ch": 8,
+    **{f"{kind}{unit}": size / 100 for kind in ("", "d", "s", "l")
+       for unit, size in (("vw", WINDOW_WIDTH), ("vi", WINDOW_WIDTH), ("vmax", WINDOW_WIDTH), ("vh", WINDOW_HEIGHT),
+                          ("vb", WINDOW_HEIGHT), ("vmin", WINDOW_HEIGHT))},
+}
+_STYLE_NAMES = frozenset({
+    "display", "visibility", "content-visibility", "opacity", "font-size", "color", "background-clip",
+    "-webkit-background-clip", "position", "top", "right", "bottom", "left", "inset", "margin", "margin-top",
+    "margin-left", "padding", "padding-top", "padding-bottom", "text-indent", "clip", "clip-path", "transform", "scale",
+    "translate", "overflow", "overflow-x", "overflow-y", "width", "height", "max-width", "max-height", "min-width", "min-height",
+})
+_LENGTH = re.compile(r"([-+]?(?:\d++\.?\d*+|\.\d++)(?:e[-+]?\d++)?)([a-z%]*)")
+_WINDOW_HEIGHT_UNIT = re.compile(r"(?<![\d.])(?:[5-9]\d|\d{3,})(?:\.\d+)?[dsl]?v(?:h|b|max)\b")
+_COMMENT = re.compile(r"/\*.*?(?:\*/|\Z)", re.S)  # an open comment runs to the end, so this is linear
+_CSS_TEXT = re.compile(r"/\*.*?(?:\*/|\Z)|\"(?:[^\"\\\n]++|\\.)*+\"?|'(?:[^'\\\n]++|\\.)*+'?", re.S)
+_CSS_ESCAPE = re.compile(r"\\(?:([0-9a-fA-F]{1,6})\s?|(.))", re.S)
+_CSS_CONTENT = re.compile(r"\bcontent\s*:\s*(?:\"([^\"]*)|'([^']*))", re.I)
+# Comments, and elements whose text a browser never reads as markup, are stepped over first.
+_STYLE_BLOCK = re.compile(
+    r"<!--.*?(?:--!?>|\Z)|<(script|title|textarea|template|noscript|xmp|iframe|noembed|noframes)\b.*?(?:</\1|\Z)"
+    r"|<style\b([^<>]*)>(.*?)(?:</style|\Z)", re.S | re.I)
+_STYLE_ATTRIBUTE = re.compile(r"(?<![-\w])(media|type)\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'>]+))", re.I)
+_WIDTH_LIMIT = re.compile(r"\(\s*(min|max)-(?:device-)?width\s*:\s*([^()\s]+)\s*\)")
+_COMPOUND = re.compile(r"([a-zA-Z][\w-]*|\*)?((?:[.#][\w-]+|\[[^\]\s]+\])*)")
+_COMPOUND_PART = re.compile(r"([.#])([\w-]+)|\[([\w-]+)(?:([~|^$*]?)=([^\]]*))?\]")
+
+
+def pixels(value):
+    """A length in pixels, or None for a percentage, a keyword or a formula."""
+    match = _LENGTH.fullmatch(value[:100])
+    return float(match[1]) * _UNITS[match[2]] if match and match[2] in _UNITS else None
+
+
+def percent(value):
+    match = _LENGTH.fullmatch(value[:100])
+    return float(match[1]) if match and match[2] == "%" else None
+
+
+def css_text(text):
+    """CSS without comments and escapes. Marks inside strings are blanked, so they cannot end a rule."""
+    text = _CSS_TEXT.sub(lambda m: "" if m[0][0] == "/" else re.sub(r"[{};:]", " ", m[0]), text)
+
+    def character(match):
+        code = int(match[1], 16) if match[1] else ord(match[2])
+        letter = chr(code) if 0 < code < 0x110000 else "_"
+        return letter if letter.isalnum() or letter in "-_" else "_"
+
+    return _CSS_ESCAPE.sub(character, text) if "\\" in text else text
+
+
+def declarations(text):
+    """{property: (value, is important)} for the properties that decide what a visitor sees."""
+    found = {}
+    for part in text.split(";"):
+        name, _, value = part.partition(":")
+        name = name.strip().lower()
+        if name not in _STYLE_NAMES:
+            continue
+        value, mark, _ = " ".join(value.lower().split()).partition("!")
+        value = re.sub(r"\s*,\s*", ",", value.strip())
+        if name in ("margin", "padding", "inset"):
+            sizes = value.split() or [""]
+            for side, choice in (("top", 0), ("right", 1), ("bottom", 2), ("left", 3)):
+                while choice >= len(sizes):  # a missing side copies the one opposite, then the first
+                    choice = max(0, choice - 2)
+                found[side if name == "inset" else f"{name}-{side}"] = (sizes[choice], bool(mark))
+        else:
+            found[name] = (value, bool(mark))
+    return found
+
+
+def _on_screen(query):
+    """True when a media query holds for a wide window on a computer screen."""
+    for option in query.lower().split(","):
+        limits = _WIDTH_LIMIT.findall(option)
+        words = set(_WIDTH_LIMIT.sub(" ", option).split()) - {"only", "and"}
+        if words <= {"screen", "all"} and all(
+                size is not None and (size <= WINDOW_WIDTH if edge == "min" else size >= WINDOW_WIDTH)
+                for edge, size in ((edge, pixels(size)) for edge, size in limits)):
+            return True
+    return False
+
+
+def style_rules(css):
+    """Yield (selectors, declarations) for every rule in css_text that applies to a wide window."""
+    blocks = []  # open blocks: (selectors, or None when the block does not apply, and their declarations)
+    start = 0
+
+    def close():
+        selectors, body = blocks.pop()
+        return selectors, ";".join(body)
+
+    for token in re.finditer(r"[{};]|\Z", css):
+        text = css[start : token.start()].strip()
+        start = token.end()
+        if token[0] == "{":
+            outer = blocks[-1][0] if blocks else ()
+            if text.startswith("@"):
+                name = re.match(r"@([\w-]*)", text)[1].lower()
+                applies = name == "layer" or (name == "supports" and not re.search(r"\bnot\b", text, re.I)) or (
+                    name == "media" and _on_screen(text[6:]))
+                selectors = outer if applies else None
+            elif outer is None:
+                selectors = None
+            else:
+                selectors = [s.strip() for s in text.split(",")]
+                if outer:
+                    selectors = [s.replace("&", o) if "&" in s else f"{o} {s}" for o in outer[:20] for s in selectors[:20]]
+                    selectors = [s for s in selectors if len(s) < 1000]
+            blocks.append((selectors, []))
+            continue
+        if blocks and text:
+            blocks[-1][1].append(text)
+        if token[0] == "}" and blocks:
+            yield close()
+    while blocks:  # a browser closes what the page left open
+        yield close()
+
+
+@functools.lru_cache(maxsize=4096)
+def parse_compound(text):
+    """(tag, id, classes, attribute tests), or None for anything this reader does not know."""
+    match = _COMPOUND.fullmatch(text)
+    if not match or not text:
+        return None
+    names, classes, tests = [], [], []
+    for mark, name, attribute, operator, value in _COMPOUND_PART.findall(match[2]):
+        if mark:
+            (names if mark == "#" else classes).append(name)
+        else:
+            tests.append((attribute.lower(), operator if value else "?", value.strip("\"'")))
+    return (match[1] or "*").lower(), names, classes, tests
+
+
+class Styles:
+    """The rules in a page's own <style> blocks. Rules with pseudo-classes or sibling signs are not read."""
+
+    def __init__(self, end):
+        self._end = end
+        self._rules = collections.defaultdict(list)  # by the id, class, attribute or tag the element itself needs
+        self._size = 0
+        self.generated = []  # text that a rule adds to the page
+
+    def read(self, markup):
+        if not re.search("<style", markup, re.I):
+            return
+        for block in _STYLE_BLOCK.finditer(markup):
+            if block[3] is None:
+                continue
+            about = {name.lower(): a or b or c for name, a, b, c in reversed(_STYLE_ATTRIBUTE.findall(block[2]))}
+            if about.get("type", "text/css").strip().lower() not in ("text/css", "") or not _on_screen(about.get("media", "")):
+                continue
+            css = css_text(block[3])
+            self.generated += [" ", *((a or b)[:500] + " " for a, b in _CSS_CONTENT.findall(css))]
+            for number, (selectors, body) in enumerate(style_rules(css)):
+                if number % 500 == 0:
+                    check_time(self._end)
+                body = declarations(body) if selectors else None
+                for selector in selectors if body else ():
+                    self._add(selector, body)
+
+    def _add(self, selector, body):
+        parts = re.sub(r"\s*>\s*", " > ", selector).split()
+        compounds = [part if part == ">" else parse_compound(part) for part in parts]
+        if not compounds or None in compounds or compounds[0] == ">" or compounds[-1] == ">":
+            return
+        self._size += 1
+        if self._size > MAX_STYLE_RULES:
+            raise TooMuch("the page carries too many style rules")
+        tag, names, classes, tests = compounds[-1]
+        key = f"#{names[0]}" if names else f".{classes[0]}" if classes else f"[{tests[0][0]}" if tests else tag
+        plain = [c for c in compounds if c != ">"]
+        weight = (sum(len(c[1]) for c in plain), sum(len(c[2]) + len(c[3]) for c in plain), sum(c[0] != "*" for c in plain),
+                  self._size)
+        self._rules[key].append((weight, compounds, body))
+
+    def of(self, element, ancestors, tick):
+        """The winning value of every property for this element."""
+        inline = element.attributes.get("style")
+        if not inline and not self._rules:
+            return {}
+        inline = declarations(css_text(inline)) if inline else {}
+        matched = []
+        if self._rules:
+            keys = ["*", element.tag, *(f"[{name}" for name in element.attributes), f"#{element.id}",
+                    *(f".{name}" for name in element.classes)]
+            for key in keys:
+                rules = self._rules.get(key, ())
+                tick(len(rules))
+                matched += [(weight, body) for weight, compounds, body in rules
+                            if self._matches(compounds, element, ancestors, tick)]
+            matched.sort(key=lambda rule: rule[0])
+        style = {}
+        for important in (False, True):
+            for body in (*(body for _, body in matched), inline):
+                style.update((name, value) for name, (value, mark) in body.items() if mark == important)
+        return style
+
+    @staticmethod
+    def _matches(compounds, element, ancestors, tick):
+        if not element.fits(compounds[-1]):
+            return False
+        level = len(ancestors) - 1
+        direct = False
+        for part in reversed(compounds[:-1]):
+            if part == ">":
+                direct = True
+                continue
+            while level >= 0 and not ancestors[level].fits(part):
+                if direct:
+                    return False
+                level -= 1
+                tick(1)
+            if level < 0:
+                return False
+            level -= 1
+            direct = False
+        return True
+
+
+_CLIPPED = re.compile(r"rect\([01](?:px)?[,)01]")
+_CLIPPED_PATH = re.compile(r"inset\((?:100|[5-9]\d)%|(?:circle|ellipse)\(0|polygon\((?:0(?:px|%)?[,) ]*)+\Z")
+
+
+def shown_size(style, side):
+    """The width or height in pixels (a percentage counts as itself), or None when the page does not set it."""
+    sizes = {name: pixels(value) if percent(value) is None else percent(value)
+             for name in ("min-", "max-", "") if (value := style.get(name + side))}
+    limits = [size for name in ("", "max-") if (size := sizes.get(name)) is not None]
+    return max(min(limits), sizes.get("min-") or 0) if limits else None
+
+
+def removes(style):
+    """True when these values take an element, and everything in it, off the page."""
+    opacity = style.get("opacity", "")
+    opacity = pixels(opacity) if percent(opacity) is None else percent(opacity) / 100
+    return style.get("display") == "none" or (opacity is not None and opacity < 0.1)
+
+
+def hides(style):
+    """True when these values put the text of an element out of a visitor's sight."""
+    def get(name):
+        return style.get(name, "")
+
+    def moved(*names):
+        """How far the element is moved, in pixels. A percentage counts against it only from -100%."""
+        total = 0.0
+        for name in names:
+            share = percent(get(name))
+            if share is None:
+                total += pixels(get(name)) or 0
+            elif share > 0 or share <= -100:
+                total += share * WINDOW_WIDTH / 100
+        return total
+
+    if removes(style) or get("content-visibility") == "hidden":
+        return True
+    if min(moved("left", "margin-left"), moved("top", "margin-top"), moved("text-indent")) <= -100 or (
+            moved("left", "margin-left") >= 3000 or min(moved("right"), moved("bottom")) <= -1000):
+        return True
+    for name, values in (*re.findall(r"([a-z0-9]+)\(([^()]*)\)", get("transform")[:500]),
+                         ("scale", get("scale").replace(" ", ",")), ("translate", get("translate").replace(" ", ","))):
+        sizes = [size for size in map(pixels, values.split(",")) if size is not None]
+        if name.startswith("scale") and any(abs(size) < 0.05 for size in sizes) or (
+                name == "matrix" and sizes[:2] == [0, 0]) or (
+                name.startswith("translate") and (any(size <= -WINDOW_WIDTH or size >= 3000 for size in sizes) or any(
+                    (percent(value) or 0) <= -100 for value in values.split(",")))) or (
+                name in ("rotatex", "rotatey") and values in ("90deg", "-90deg", "270deg", "-270deg")):
+            return True
+    if _CLIPPED.match(get("clip").replace(" ", "")) or _CLIPPED_PATH.match(get("clip-path")):
+        return True
+    if get("color") == "transparent" and "text" not in get("background-clip") + get("-webkit-background-clip"):
+        return True
+    if re.search("hidden|clip|auto|scroll", " ".join(map(get, ("overflow", "overflow-x", "overflow-y")))):
+        width, height = shown_size(style, "width"), shown_size(style, "height")
+        # Padding keeps a box of no height open. Responsive video boxes are made this way.
+        padded = any((pixels(get(name)) or percent(get(name)) or 0) > 1 for name in ("padding-top", "padding-bottom"))
+        return (width is not None and width <= 1) or (height is not None and height <= 1 and not padded)
+    return False
+
+
+_NO_ATTRIBUTES = {}
+
+
+class Element:
+    """One open tag, with what it passes on to the elements inside it."""
+
+    __slots__ = ("tag", "attributes", "id", "classes", "starts_hiding", "absent", "gone", "unseen", "tiny", "not_rendered",
+                 "foreign", "noscript", "heading", "lifted", "boxed", "full", "video")
+
+    def __init__(self, tag, attributes, parent):
+        self.tag = tag
+        self.attributes = attributes or _NO_ATTRIBUTES
+        self.id = re.sub(r"[^\w-]", "_", attributes.get("id", "")) if attributes else ""
+        self.classes = re.sub(r"[^\w\s-]", "_", attributes.get("class", "")).split() if attributes else ()
+        # Ways to be out of sight. An element inside can undo unseen and tiny for itself, and a frame
+        # inside can still be on screen unless the element is absent.
+        self.absent, self.gone, self.unseen, self.tiny = (
+            parent.absent, parent.gone, parent.unseen, parent.tiny) if parent else (False, False, False, False)
+        self.not_rendered = bool(parent and parent.not_rendered)
+        self.foreign = bool(parent and parent.foreign)
+        self.noscript = bool(parent and parent.noscript)
+        self.heading = bool(parent and parent.heading)
+        self.lifted = bool(parent and parent.lifted)  # laid over the page and not part of its flow
+        self.boxed = bool(parent and parent.boxed)  # held by a positioned element that is part of the flow
+        self.video = bool(parent and parent.video)  # inside a box of no height that padding keeps open, as for a video
+        self.full = parent is None or parent.full  # until apply: percentage heights are shares of the window
+
+    @property
+    def hidden(self):
+        return self.gone or self.unseen or self.tiny
+
+    def fits(self, compound):
+        tag, names, classes, tests = compound
+        if tag not in ("*", self.tag) or any(name != self.id for name in names) or any(
+                name not in self.classes for name in classes):
+            return False
+        for name, operator, wanted in tests:
+            value = self.attributes.get(name)
+            if value is None or not {
+                "?": True, "": value == wanted, "~": wanted in value.split(), "^": value.startswith(wanted),
+                "$": value.endswith(wanted), "*": wanted in value, "|": f"{value}-".startswith(f"{wanted}-"),
+            }[operator]:
+                return False
+        return True
+
+    def apply(self, style):
+        """Take over what the winning style values say about sight and place. True when it lies over the page."""
+        if self.tag in ("html", "body"):
+            # A page that hides all of itself waits for a script. Nothing else can be on show meanwhile.
+            style = {name: value for name, value in style.items() if name not in ("display", "opacity")}
+        if "display" not in style and ("hidden" in self.attributes or "popover" in self.attributes or (
+                self.tag == "dialog" and "open" not in self.attributes)):
+            style["display"] = "none"
+        self.starts_hiding = False
+        if not style:
+            self.full = False
+            return False
+        self.starts_hiding = hides(style)
+        self.absent = self.absent or removes(style)
+        self.gone = self.gone or self.starts_hiding
+        if style.get("visibility") in ("hidden", "collapse", "visible"):
+            self.unseen = style["visibility"] != "visible"
+        size = style.get("font-size", "")
+        letters = pixels(size) if percent(size) is None else percent(size) * 0.16
+        # A share of the parent's size cannot make tiny text readable again.
+        if letters is not None and (letters < 3 or not re.fullmatch(r"[\d.]+(?:em|ex|ch|%)", size)):
+            self.tiny = letters < 3
+        position = style.get("position", "")
+        if position == "fixed":
+            self.lifted, self.boxed, self.full = True, False, True
+        elif position == "absolute" and not self.boxed:
+            self.lifted = self.full = True
+        elif position in ("relative", "sticky") and not self.lifted:
+            self.boxed = True
+        if position in ("relative", "sticky", "absolute", "fixed") and percent(style.get("height", "")) != 100:
+            self.video = 0 < (percent(style.get("padding-bottom", "")) or percent(style.get("padding-top", "")) or 0) <= 100
+        heights = [style.get(name, "") for name in ("height", "min-height")]
+        window = any(map(_WINDOW_HEIGHT_UNIT.search, heights))
+        stretched = position in ("fixed", "absolute") and all(
+            style.get(side) and 0 in (pixels(style[side]), percent(style[side])) for side in ("top", "bottom"))
+        self.full = window or any((pixels(height) or 0) > TALL_PIXELS for height in heights) or (
+            self.full and (stretched or any((percent(height) or 0) >= 50 for height in heights)))
+        return position == "fixed" or window or (self.full and self.lifted)
+
+
+# Script redirects. Scripts are read and never run, so only plainly written ones are found.
+_CHOSEN_EVENTS = re.compile(
+    r"on(?:click|dblclick|auxclick|mousedown|mouseup|pointerdown|pointerup|key|touch|drag|drop|submit|change|input|select"
+    r"|contextmenu|copy|cut|paste|reset)")
+_SCRIPT_WORDS = re.compile(r"location|navigat|submit|click|_self|_top|_parent|http-equiv|iframe", re.I)
+_SCRIPT_ESCAPE = re.compile(r"\\(?:x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|u\{([0-9a-fA-F]{1,6})\}|([\\/]))")
+_SCRIPT_GLUE = re.compile(r"['\"`]\s*+\+\s*+['\"`]")
+_LOCATION = (r"(?<![-\w])location['\"`]?\s*+\]?\s*+(?:=(?![=>])|(?:\.|\[\s*+['\"`])\s*+(?:(href|host|hostname)\s*+(?:['\"`]\s*+\])?"
+             r"\s*+=(?![=>])|(?:replace|assign)\s*+(?:['\"`]\s*+\])?\s*+\())")
+_SCRIPT_REDIRECT = re.compile(rf"(?:{_LOCATION}|\bnavigation\s*+\.\s*+navigate\s*+\()[\s(]*+['\"`]([^'\"`<>\s]{{1,500}})", re.I)
+_SCRIPT_MOVES = re.compile(
+    rf"{_LOCATION}|\bObject\s*+\.\s*+assign\s*+\(\s*+(?:\w+\s*+\.\s*+)?location\b|\bnavigation\s*+\.\s*+navigate\s*+\("
+    r"|\.\s*+(?:submit|click)\s*+\(\s*+\)|\bopen\s*+\([^()]{0,1000}['\"`]_(?:self|top|parent)['\"`]|http-equiv", re.I)
+_SCRIPT_NAMES = re.compile(r"(?<![\w-])([\w-]{1,100})['\"`]?\s*+[\])]*+\s*+\.\s*+(?:submit|click)\s*+\(\s*+\)")
+_SCRIPT_COVER = re.compile(r"position\W{1,5}fixed|\d[dsl]?vh\b|\binset\b", re.I)
+# An address that is only compared, searched for, loaded as a resource or printed as a link leads nobody away.
+_SCRIPT_ADDRESS = re.compile(
+    r"([!=]==?\s*+|\.\s*+(?:replace|indexOf|lastIndexOf|includes|startsWith|search|match|split)\s*+\(\s*+|\.\s*+src\s*+=\s*+"
+    r"|(?<![.\w])(?:href|src|action)\s*+=\s*+\\?)?(?:['\"`]|\burl\s*+=\s*+)((?:https?:)?[\\/]{2}[^'\"`\s<>]{1,500})", re.I)
+_SCRIPT_RESOURCE = re.compile(r"\.(?:js|css|png|jpe?g|gif|svg|webp|ico|woff2?|json|xml|mp4|pdf)(?:[?#]|\Z)", re.I)
+
+
+def script_targets(script, named):
+    """[(why, address)] for the places a script plainly sends the visitor to. named holds links and forms by id."""
+    if not _SCRIPT_WORDS.search(script):
+        return []
+
+    def character(match):
+        if match[4]:
+            return match[4]
+        code = int(match[1] or match[2] or match[3], 16)
+        return chr(code) if code < 0x110000 else " "
+
+    found = []
+    script = _SCRIPT_GLUE.sub("", _SCRIPT_ESCAPE.sub(character, script))
+    # Read with and without comments, because a comment mark inside a string would hide what follows.
+    for text in dict.fromkeys((script, _COMMENT.sub("", script))):
+        found += [("a script redirects to", ("//" if part in ("host", "hostname") else "") + address)
+                  for part, address in _SCRIPT_REDIRECT.findall(text)]
+        covers = re.search("iframe", text, re.I) and _SCRIPT_COVER.search(text)
+        if covers or _SCRIPT_MOVES.search(text):
+            found += [("a script that moves the visitor names", address) for before, address in _SCRIPT_ADDRESS.findall(text)
+                      if covers or not (before or _SCRIPT_RESOURCE.search(address))]
+        found += [("a script opens", named[name]) for name in _SCRIPT_NAMES.findall(text) if name in named]
+    return list(dict.fromkeys(found))
 
 
 class PageParser(HTMLParser):
-    """Collects the title, headings, visible text, hidden text and embedded sources."""
+    """Collects the title, headings, visible text, hidden text, links, scripts and frames."""
 
-    def __init__(self):
+    def __init__(self, end, url="https://page.invalid/", depth=0):
         super().__init__(convert_charrefs=True)
-        self._stack = []  # (tag, hidden, not_rendered, foreign, noscript, heading)
+        self._end = end
+        self._work = 0
+        self._url = url
+        self._depth = depth
+        self._styles = Styles(end)
+        self._stack = []
+        self._root = Element("", None, None)
+        self._script = None  # the pieces of the script that is open now
         self._open = collections.Counter()
+        # Hiding tags such as <b> that ended without </b>. A browser opens them again in what follows.
+        self._reopened = collections.Counter()
         self._title = None
         self._in_title = False
         self._title_done = False
+        self._frameset = False
+        self._shown = 0  # characters of visible text so far
+        self._base = None
         self.visible = []
-        self.hidden = []
+        self.hidden = []  # searched for spam, never counted as evidence
         self.noscript = []
         self.headings = []
         self.resources = []
+        self.links = []
+        self.scripts = []  # inline script text and load handlers, each a list of pieces, never run
+        self.named = {}  # links and forms by id, name and number, for scripts that open them
+        self._forms = 0
+        self.frames = []  # (address, lies over the page, fills its box)
+        self.tall_frames = []  # long frames further down the page
         self.refresh = None
 
-    def _state(self):
-        return self._stack[-1][1:] if self._stack else (False, False, False, False, False)
+    @property
+    def base(self):
+        return resolve(self._base or "", self._url) or self._url
+
+    def tick(self, amount):
+        self._work += amount
+        if self._work > 500:
+            self._work = 0
+            check_time(self._end)
+
+    def read(self, markup):
+        markup = browser_markup(markup)
+        self._styles.read(markup)
+        self.hidden += self._styles.generated
+        for start in range(0, len(markup), 65536):
+            check_time(self._end)
+            self.feed(markup[start : start + 65536])
+            # One tag with a million attributes would take a gigabyte. Long quoted values are fine.
+            if len(self.rawdata) > 65536 and not self.cdata_elem and re.match("<[a-zA-Z]", self.rawdata) and (
+                    len(_QUOTED.sub("", self.rawdata)) > 65536):
+                raise TooMuch("the page holds a tag that is too long")
+        self.close()
 
     def handle_starttag(self, tag, attrs):
         if self._in_title and tag != "title":
             return  # markup inside a title is text to a browser, never structure
+        self.tick(1)
         attributes = {}
         for name, value in attrs:
             attributes.setdefault(name, value or "")  # the first duplicate wins, as in browsers
-        if tag in _IMPLIED_CLOSE and self._stack and self._stack[-1][0] == tag:
-            self._pop()
-        hidden, not_rendered, foreign, noscript, heading = self._state()
+        if tag in _ENDS_FOREIGN:
+            while self._stack and self._stack[-1].foreign:
+                self._pop_to(-1)
+        in_table = tag in _ONLY_IN_TABLE and not (self._stack and self._stack[-1].foreign)
+        if in_table and self._find({"table"}, {"template"}) is None:
+            return
+        for ended, shields in _CLOSES.get(tag, ()):
+            while any(map(self._open.__getitem__, ended)) and (at := self._find(ended, shields)) is not None:
+                self._pop_to(at)
+        if tag in ("a", "select") and self._open[tag]:  # neither can hold another one
+            self.handle_endtag(tag)
+            if tag == "select":
+                return
+        if tag in _HEADINGS and self._stack and self._stack[-1].tag in _HEADINGS:
+            self._pop_to(-1)
+        if in_table and (at := self._find(_TABLE_PARTS, ())) is not None:
+            self._pop_to(at + 1, 0)
+        parent = self._holder(tag)
+        element = Element(tag, attributes, parent)
+        style = self._styles.of(element, self._stack, self.tick)
+        if tag in ("iframe", "object", "embed"):
+            for side in ("width", "height"):
+                style.setdefault(side, attributes.get(side, "").strip())
+        over = element.apply(style)
+        if tag == "frameset" and not self._open["body"] and not self._shown:
+            self._frameset = True  # from here on a browser shows the frames and nothing else
         if tag in ("script", "iframe", "frame") and attributes.get("src"):
             self.resources.append(attributes["src"][:2000])
-        if (
-            tag == "meta" and self.refresh is None and not noscript and not not_rendered
-            and attributes.get("http-equiv", "").strip().lower() == "refresh"
-        ):
-            match = _META_REFRESH.match(attributes.get("content", ""))
-            if match:
-                address = match.group(3)
-                if match.group(2):
-                    address = address.split(match.group(2), 1)[0]
-                self.refresh = (int(match.group(1)[:9]), address.strip())
+        if attributes and not parent.noscript and not parent.not_rendered:
+            self._attributes(tag, attributes)
+            if tag in ("iframe", "frame", "object", "embed") and not element.absent and not element.unseen:
+                self._frame(tag, attributes, style, over, element)
+        if tag == "script":
+            # Data blocks such as application/ld+json are not scripts.
+            runs = re.search(r"script|module|^\s*$", attributes.get("type", ""), re.I)
+            self._script = [data_text(attributes.get("src", ""))]
+            if runs and not parent.noscript and not parent.not_rendered:
+                self.scripts.append(self._script)
         self._boundary(tag)
-        if tag in _VOID:
+        if tag in _VOID or tag == "head":  # the first tag of the body ends the head, whatever </head> says
             return
-        if tag == "title" and not foreign and not self._title_done and not not_rendered:
+        if tag == "form" and (self._open[tag] or (self._stack and self._stack[-1].tag in _TABLE_PARTS)):
+            return  # a browser ignores it or closes it at once
+        if tag == "title" and not element.foreign and not self._title_done and not element.not_rendered:
             self._in_title = True
             self._title = []
-        style = re.sub(r"\s+", "", attributes.get("style", "").lower())
-        self._stack.append((
-            tag,
-            hidden or "hidden" in attributes or bool(_HIDDEN_STYLE.search(style)),
-            not_rendered or tag in _NOT_RENDERED,
-            foreign or tag in _FOREIGN,
-            noscript or tag == "noscript",
-            heading or tag == "h1",
-        ))
+        element.gone = element.gone or tag in _FALLBACK
+        element.absent = element.absent or (tag in _FALLBACK and tag != "object")
+        element.not_rendered = element.not_rendered or (tag in _NOT_RENDERED and "shadowrootmode" not in attributes)
+        element.foreign = (element.foreign or tag in _FOREIGN) and tag != "foreignobject"
+        element.noscript = element.noscript or tag == "noscript"
+        element.heading = element.heading or tag == "h1"
+        self._stack.append(element)
         self._open[tag] += 1
+        if len(self._stack) > 20_000:
+            raise TooMuch("the page nests its tags too deeply")
+        if tag in _RAW_TEXT:
+            self.set_cdata_mode(tag)
+
+    def set_cdata_mode(self, *args, **options):
+        """Read on to the end tag as text. Inside SVG a browser reads tags as usual."""
+        if not (self._stack and self._stack[-1].foreign):
+            super().set_cdata_mode(*args, **options)
+
+    def _find(self, tags, shields):
+        """The place of the innermost open element with one of the tags, or None when a shield comes first."""
+        for at in range(len(self._stack) - 1, -1, -1):
+            name = self._stack[at].tag
+            if name in tags:
+                return at
+            if name in shields:
+                break
+            self.tick(1)
+        return None
+
+    def _pop_to(self, at, ended=1):
+        """End the open elements from this place on. The first one ended by itself, the others with it."""
+        popped = self._stack[at:]
+        del self._stack[at:]
+        cell = False
+        for number, element in enumerate(popped):
+            self._open[element.tag] -= 1
+            cell = cell or element.tag in _CELLS
+            if number >= ended and element.starts_hiding and element.tag in _FORMATTING and not cell:
+                self._reopened[element.tag] += 1
+
+    def _holder(self, tag=""):
+        """The element that new content goes into. A browser moves stray content in front of its table."""
+        top = self._stack[-1] if self._stack else self._root
+        if top.tag in _TABLE_PARTS and tag not in _IN_TABLE and not top.foreign:
+            at = self._find({"table"}, ())
+            return self._stack[at - 1] if at else self._root
+        return top
+
+    def _attributes(self, tag, attributes):
+        """What an element says or does through its attributes."""
+        if tag == "base" and self._base is None and "href" in attributes:
+            self._base = attributes["href"][:2000]
+        elif tag == "meta" and attributes.get("http-equiv", "").strip().lower() == "refresh":
+            found = parse_refresh(attributes.get("content"))
+            # Browsers follow the one with the shortest delay, and the last of equal ones.
+            if found and (self.refresh is None or found[0] <= self.refresh[0]):
+                self.refresh = found[0], found[1] and resolve(found[1], self.base)
+        elif tag == "meta" and re.search(
+                "description|title|keywords", attributes.get("name", "") + attributes.get("property", ""), re.I):
+            self.hidden += (" ", attributes.get("content", ""), " ")
+        address = attributes.get("action" if tag == "form" else "href", "")[:2000]
+        if tag in ("a", "area", "form") and address:
+            if tag != "form":
+                self.links.append(address)
+            else:
+                self.named.setdefault(str(self._forms), address)
+            for name in ("id", "name"):
+                if attributes.get(name):
+                    self.named.setdefault(attributes[name], address)
+        self._forms += tag == "form"
+        for name in ("alt", "title", "aria-label", "placeholder"):
+            if attributes.get(name):
+                self.hidden += (" ", attributes[name], " ")
+        if tag == "input" and attributes.get("type", "").lower() in ("button", "submit", "reset"):
+            self.hidden += (" ", attributes.get("value", ""), " ")
+        self.scripts += ([value] for name, value in attributes.items()
+                         if name.startswith("on") and value and not _CHOSEN_EVENTS.match(name))
+
+    def _frame(self, tag, attributes, style, over, element):
+        """Note another page shown inside this one, and whether it lies over the text."""
+        size = style.get("height", "")
+        # Some values that hide text do nothing to a frame.
+        idle = {"color", "text-indent", "content-visibility", "overflow", "overflow-x", "overflow-y"}
+        if style.get("position", "static") == "static":
+            idle |= {"left", "right", "top", "bottom", "clip"}
+        if tag != "frame" and (hides({name: value for name, value in style.items() if name not in idle}) or any(
+                (shown := shown_size(style, side)) is not None and shown <= 1 for side in ("width", "height"))):
+            return
+        address = attributes.get("data" if tag == "object" else "src") or attributes.get("data-src", "")
+        over = over or self._frameset or element.full and self._shown < EMPTY_PAGE_CHARS
+        box = percent(size) == 100 and not element.video
+        script = re.match(r"\s*javascript:(.*)", address, re.I | re.S)
+        if script:
+            self.scripts.append([unquote(script[1])])
+        inside = attributes.get("srcdoc") or data_text(address)
+        if inside and tag != "frame":
+            self._embedded(inside, over, box)
+        elif address and not script:
+            address = resolve(address[:2000], self.base)
+            self.frames.append((address, over, box))
+            if element.full and not over:
+                self.tall_frames.append(address)
+
+    def _embedded(self, markup, over, box):
+        """Read a page that is written inside this one."""
+        if self._depth >= 3:
+            raise TooMuch("the page nests frames too deeply")
+        inner = PageParser(self._end, self.base, self._depth + 1)
+        inner.read(markup)
+        self.hidden += (" ", inner.title, " ", *inner.visible, " ", *inner.hidden, " ")
+        self.links += inner.links
+        self.resources += inner.resources
+        self.scripts += inner.scripts
+        self.frames += [(address, over and (lies_over or fills), box and (lies_over or fills))
+                        for address, lies_over, fills in inner.frames]
+        if inner.refresh and inner.refresh[1]:
+            self.frames.append((inner.refresh[1], over, box))
 
     def handle_startendtag(self, tag, attrs):
-        foreign = self._state()[2] or tag in _FOREIGN
-        self.handle_starttag(tag, attrs)
+        foreign = (self._stack[-1].foreign if self._stack else False) or tag in _FOREIGN
+        self.handle_starttag(tag, attrs)  # outside SVG a browser ignores the slash
         if foreign and tag not in _VOID:
             self.handle_endtag(tag)
-        elif tag in ("script", "style"):
-            # A browser ignores the slash and treats what follows as script text.
-            self.set_cdata_mode(tag)
 
     def handle_endtag(self, tag):
         if self._in_title:
@@ -866,16 +1678,24 @@ class PageParser(HTMLParser):
                 return
             self._in_title = False
             self._title_done = True
-        if not self._open[tag]:
+        while tag == "p" and self._stack and self._stack[-1].foreign:
+            self._pop_to(-1)
+        if tag in _HEADINGS and not self._open[tag]:  # </h2> ends an <h1> too
+            tag = next((name for name in _HEADINGS if self._open[name]), tag)
+        if not self._open[tag] or tag in ("body", "html"):  # what follows </body> is still in the body
+            self._reopened[tag] = max(0, self._reopened[tag] - 1)
+            return
+        at = self._find({tag}, _TABLE_SCOPE - {tag} if tag in _IN_TABLE else _LIST_SCOPE if tag == "li" else _SCOPE)
+        if at is None:
             return
         self._boundary(tag)
-        while self._pop() != tag:
-            pass
-
-    def _pop(self):
-        tag = self._stack.pop()[0]
-        self._open[tag] -= 1
-        return tag
+        if tag not in _INLINE or all(element.tag in _INLINE for element in self._stack[at:]):
+            self._pop_to(at)
+        elif tag in _FORMATTING:  # </b> or </span> never ends a block that was opened inside it
+            del self._stack[at]
+            self._open[tag] -= 1
+            for element in self._stack[at:]:
+                element.absent = False  # a frame in that block is on screen from here on
 
     def _boundary(self, tag):
         mark = _JOIN if tag in _INLINE else " "
@@ -887,16 +1707,24 @@ class PageParser(HTMLParser):
         if self._in_title:
             self._title.append(data)
             return
-        hidden, not_rendered, foreign, noscript, heading = self._state()
-        if not_rendered or (self._stack and self._stack[-1][0] == "title"):
+        element = self._holder()
+        if element.tag == "script" and self._script is not None:
+            self._script.append(data)
+        elif element.tag == "textarea":
+            self.hidden.append(data)
+        if element.not_rendered or element.tag == "title":
             return
-        if noscript:
-            self.noscript.append(data)
-        elif hidden:
+        if element.noscript:
+            self.resources += _SOURCE.findall(data)
+            self.noscript.append(html.unescape(re.sub(r"<[^<>]*>", " ", data)))
+        elif element.hidden or self._frameset or any(self._reopened.values()) or (
+                element.foreign and not (self._open["text"] or self._open["math"])) or (
+                bool(self._open["select"]) != bool(self._open["option"])):
             self.hidden.append(data)
         else:
             self.visible.append(data)
-            if heading:
+            self._shown += len(data.strip())
+            if element.heading:
                 self.headings.append(data)
 
     @property
@@ -905,41 +1733,74 @@ class PageParser(HTMLParser):
 
 
 _NORMALIZE = {c: None for c in (
-    0xAD, 0x34F, 0x61C, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180E, 0x3164, 0xFEFF, 0xFFA0,
+    0xAD, 0x61C, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180E, 0x3164, 0xFEFF, 0xFFA0,
+    *range(0x300, 0x370),  # marks that found no letter to combine with, as in crossed-out text
     *range(0x200B, 0x2010), *range(0x202A, 0x202F), *range(0x2060, 0x2070), *range(0xFE00, 0xFE10),
 )}
 _NORMALIZE |= dict.fromkeys((0x2018, 0x2019, 0x02BB, 0x02BC), "'")
 _NORMALIZE |= dict.fromkeys(range(0x2010, 0x2016), "-")
+# Cyrillic and Greek letters that look like Latin ones, in that order.
+_NORMALIZE |= str.maketrans(
+    "\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u0501\u04bb\u051b\u051d\u04cf"
+    "\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425\u0406\u0408\u0405"
+    "\u03bf\u03b1\u03bd\u03c1\u03b9\u03ba\u03c5\u03c7\u0391\u0392\u0395\u0396\u0397\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a5\u03a7",
+    "aeopcyxijsdhqwl" "ABEKMHOPCTYXIJS" "oavpikuxABEZHIKMNOPTYX")
+_NORMALIZE |= str.maketrans(  # small capitals
+    "\u1d00\u0299\u1d04\u1d05\u1d07\ua730\u0262\u029c\u026a\u1d0a\u1d0b\u029f\u1d0d\u0274\u1d0f\u1d18\u0280\ua731\u1d1b"
+    "\u1d1c\u1d20\u1d21\u028f\u1d22", "abcdefghijklmnoprstuvwyz")
 
 
 def clean(text):
     """Collapse whitespace, unify quotes and dashes, drop characters that hide word breaks."""
-    text = unicodedata.normalize("NFKC", text).translate(_NORMALIZE)
+    # U+FDFA alone becomes 18 characters, so it is dropped before it can multiply a page.
+    text = unicodedata.normalize("NFKC", text.replace("\ufdfa", " ")).translate(_NORMALIZE)
     if not text.isprintable():
         text = "".join(c if c.isprintable() else " " for c in text)
     return " ".join(text.split())
 
 
+def clean_long(text, limit=None):
+    """(clean text, whether some was left out). One call to clean() on a long text would hold up every
+    other thread for seconds, and some characters become many, so the work is done in pieces."""
+    pieces, size, start = [], 0, 0
+    while start < len(text) and (limit is None or size <= limit):
+        gap = _GAP.search(text, start + 50_000, start + 60_000)
+        end = gap.end() if gap else start + 60_000
+        pieces += (clean(text[start:end]), " " if gap else "")
+        size += len(pieces[-2]) + 1
+        start = end
+    text_left = start < len(text)
+    joined = "".join(pieces).strip()
+    return joined[:limit], text_left or len(joined[:limit]) < len(joined)
+
+
 class Text:
     """Text searched two ways, because inline tags may or may not separate words."""
 
-    def __init__(self, parts, squeeze=False):
+    def __init__(self, parts, squeeze=False, limit=None):
         raw = "".join(parts)
-        self.tight = clean(raw.replace(_JOIN, ""))
-        spaced = clean(raw.replace(_JOIN, " ")) if _JOIN in raw else self.tight
-        self.forms = (self.tight.casefold(), spaced.casefold())
+        self.tight, cut = clean_long(raw.replace(_JOIN, ""), limit)
+        spaced, cut_again = clean_long(raw.replace(_JOIN, " "), limit) if _JOIN in raw else (self.tight, cut)
+        self.cut = cut or cut_again
         self.cased = (self.tight, spaced)
+        self.forms = (self.tight.casefold(), spaced.casefold())
         # PDFs place glyphs, not words, so spaces inside words are common there.
         self.squeezed = self.forms[0].replace(" ", "") if squeeze else ""
 
-    def count(self, term, masks=()):
-        term = term.casefold()
+    @functools.cached_property
+    def words(self):
+        """Every word in the text. A phrase is looked for only when all of its words are here."""
+        return set().union(*(re.findall(r"\w+", form) for form in dict.fromkeys(self.forms)))
+
+    def count(self, term, masks=(), limit=1000):
+        """How often the term is used, up to limit. Masks are longer phrases that do not count."""
+        term = _folded(term)
         best = 0
-        for form in dict.fromkeys(self.forms):
-            if term in form:  # a plain search first, because almost every phrase is absent
+        if self.words.issuperset(_words(term)):
+            for form in dict.fromkeys(self.forms):
                 for mask in masks:
                     form = form.replace(mask, " ")
-                best = max(best, sum(1 for _ in _phrase(term).finditer(form)))
+                best = max(best, _occurrences(form, term, limit))
         squeezed = term.replace(" ", "")
         if self.squeezed and len(squeezed) >= 8:  # shorter words would match by accident
             form = self.squeezed
@@ -948,6 +1809,12 @@ class Text:
             best = max(best, form.count(squeezed))
         return best
 
+    def mentions(self, terms):
+        """How often any of the terms is used. Terms side by side, as in "nurse aide registry", are one mention."""
+        choice = "|".join(re.escape(_folded(term)) for term in sorted(terms, key=len, reverse=True))
+        pattern = re.compile(rf"(?<!\w)(?:{choice})(?!\w)(?:\W++(?:{choice})(?!\w))*+")
+        return max(sum(1 for _ in itertools.islice(pattern.finditer(form), 1000)) for form in dict.fromkeys(self.forms))
+
     def contains(self, needle):
         return any(needle in form for form in self.forms)
 
@@ -955,56 +1822,95 @@ class Text:
         return len(self.tight)
 
 
-@functools.lru_cache(maxsize=1024)
-def _phrase(term):
-    return re.compile(rf"(?<!\w){re.escape(term)}(?!\w)")
+@functools.lru_cache(maxsize=2048)
+def _folded(term):
+    return clean(term).casefold()
 
 
-class Page:
-    def __init__(self, markup, parse_seconds=PARSE_SECONDS):
-        parser = PageParser()
+def _separated(term):
+    """Thai, Chinese, Japanese and Korean do not put spaces between words."""
+    return term[0] < "\u0e00"
+
+
+@functools.lru_cache(maxsize=2048)
+def _words(term):
+    return frozenset(re.findall(r"\w+", term)) if _separated(term) else frozenset()
+
+
+def _occurrences(form, term, limit):
+    """Count the term as whole words. str.find is many times faster than a pattern on a long page."""
+    count, start = 0, form.find(term)
+    while start >= 0 and count < limit:
+        end = start + len(term)
+        count += not (_separated(term) and re.search(r"\w", form[max(0, start - 1) : start] + form[end : end + 1]))
+        start = form.find(term, end)
+    return count
+
+
+class Content:
+    """What Page and Document share. A document has no scripts, links or frames."""
+
+    resources = links = frames = tall_frames = script_targets = ()
+    refresh = None
+    base = "https://page.invalid/"
+    problem = None  # why the text cannot be judged
+    locked = False
+    end = float("inf")  # the CPU time of this thread at which work on the page stops
+
+    @property
+    def complete(self):
+        return self.problem is None
+
+
+class Page(Content):
+    def __init__(self, markup, parse_seconds=PARSE_SECONDS, url="https://page.invalid/"):
         # CPU time of this thread, so a busy neighbour cannot use up the allowance.
-        end = time.thread_time() + parse_seconds
-        self.complete = True
-        for start in range(0, len(markup), 65536):
-            if time.thread_time() > end:
-                self.complete = False
-                break
-            parser.feed(markup[start : start + 65536])
-        else:
-            parser.close()
-        self.title = clean(parser.title)[:300]
-        self.visible = Text(parser.visible)
-        self.hidden = Text(parser.hidden)
-        self.noscript = Text(parser.noscript)
-        self.heading = Text(parser.headings)
+        self.end = time.thread_time() + parse_seconds
+        parser = PageParser(self.end, url)
+        self.script_targets = []
+        try:
+            parser.read(markup)
+            for script in parser.scripts:
+                check_time(self.end)
+                self.script_targets += script_targets("".join(script), parser.named)
+        except TooMuch as exc:
+            self.problem = str(exc)
+        self.title = clean(parser.title[:5000])[:300]
+        self.titles = Text([self.title])
+        self.visible = Text(parser.visible, limit=MAX_PAGE_TEXT)
+        self.hidden = Text(parser.hidden, limit=MAX_PAGE_TEXT)
+        self.noscript = Text(parser.noscript, limit=MAX_PAGE_TEXT)
+        self.heading = Text(parser.headings, limit=MAX_PAGE_TEXT)
         self.headline = Text([self.title, " | ", self.heading.tight[:1000]])
+        if self.problem is None and any(text.cut for text in (self.visible, self.hidden, self.noscript)):
+            self.problem = f"the page holds more than {MAX_PAGE_TEXT} characters of text"
         self.resources = [r.lower() for r in parser.resources]
-        self.refresh = parser.refresh
+        self.links, self.frames, self.tall_frames = parser.links, parser.frames, parser.tall_frames
+        self.refresh, self.base = parser.refresh, parser.base
 
 
-class Document:
+class Document(Content):
     """The text of a PDF or a plain text file, with the same interface as Page."""
 
-    def __init__(self, text, titles=(), squeeze=True, complete=True):
+    def __init__(self, text, titles=(), squeeze=True, complete=True, seconds=PARSE_SECONDS):
+        self.end = time.thread_time() + seconds
         titles = [t for t in map(clean, titles) if t]
-        self.complete = complete
+        self.problem = None if complete else "the document took too long to read"
         self.title = titles[0][:300] if titles else ""
         self.visible = Text([text], squeeze)
         self.hidden = self.noscript = self.heading = Text([])
-        self.headline = Text([" | ".join(titles)[:5000]], squeeze)
-        self.resources = []
-        self.refresh = None
+        self.headline = self.titles = Text([" | ".join(titles)[:5000]], squeeze)
 
 
 _PDF_STREAM = re.compile(rb"(?<!end)stream\r?\n")
 _PDF_TITLE = re.compile(rb"/Title\s*(\((?:[^()\\]|\\.|\([^()]*+\))*+\)|<[0-9A-Fa-f\s]*+>)", re.S)
+# The closing bracket is optional: an open string is consumed once instead of being
+# tried again from every bracket inside it, which took quadratic time.
 _PDF_TOKEN = re.compile(
-    rb"(?P<text>\((?:[^()\\]|\\.|\([^()]*+\))*+\)|<[0-9A-Fa-f\s]*+>)"
+    rb"(?P<text>\((?:[^()\\]|\\.|\([^()]*+\))*+\)?|<[0-9A-Fa-f\s]*+>)"
     rb"|(?P<kern>-\d{3,})|(?P<move>\bT[dDm*]|\bET\b|['\"])", re.S)
 _PDF_ESCAPE = re.compile(rb"\\([0-7]{1,3}|\r\n|.)", re.S)
 _PDF_ESCAPES = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b" ", b"f": b" ", b"\n": b"", b"\r": b"", b"\r\n": b""}
-_PDF_CMAP_BLOCK = re.compile(rb"beginbf(char|range)(.*?)endbf", re.S)
 _PDF_CMAP_ITEM = re.compile(rb"<([0-9A-Fa-f\s]*+)>|(\[)|(\])")
 
 
@@ -1020,7 +1926,18 @@ def _pdf_string(token):
             return bytes([int(code, 8) & 0xFF])
         return _PDF_ESCAPES.get(code, code)
 
-    return _PDF_ESCAPE.sub(unescape, token[1:-1]), False
+    return _PDF_ESCAPE.sub(unescape, token[1:].removesuffix(b")")), False
+
+
+def _ascii85(data, room):
+    """Undo ASCII85Decode, which many report tools wrap around a compressed stream."""
+    data = bytes(data).partition(b"~>")[0].strip().removeprefix(b"<~")
+    if data.count(b"z") * 4 > room:  # one "z" stands for four bytes
+        return b""
+    try:
+        return base64.a85decode(data, ignorechars=b"\0\t\n\f\r ")
+    except ValueError:
+        return b""
 
 
 def _pdf_label(token):
@@ -1028,12 +1945,21 @@ def _pdf_label(token):
     return raw[2:].decode("utf-16-be", "replace") if raw[:2] == b"\xfe\xff" else raw.decode("cp1252", "replace")
 
 
-def _pdf_cmap(data):
-    """{(code width, code): text} from a ToUnicode table."""
+def _pdf_target(raw):
+    """The text for one code. Real tables map a code to a letter or a short ligature."""
+    return unicodedata.normalize("NFKC", raw[:16].decode("utf-16-be", "replace"))[:8]
+
+
+def _pdf_cmap(data, room):
+    """({(code width, code): text}, room left) from a ToUnicode table.
+
+    room is the number of codes that may still be read. It counts work, not entries,
+    because a table may map the same range again and again.
+    """
     table = {}
-    for block in _PDF_CMAP_BLOCK.finditer(data):
+    for block in data.split(b"beginbf")[1:]:
         values, group = [], None  # hex strings, or lists of them inside [ ]
-        for item in _PDF_CMAP_ITEM.finditer(block.group(2)):
+        for item in _PDF_CMAP_ITEM.finditer(block.partition(b"endbf")[0]):
             if item.group(2):
                 group = []
             elif item.group(3):
@@ -1041,24 +1967,24 @@ def _pdf_cmap(data):
                 group = None
             else:
                 (values if group is None else group).append(_pdf_string(b"<" + item.group(1) + b">")[0])
-        step = 2 if block.group(1) == b"char" else 3
+        step = 2 if block.startswith(b"char") else 3
         for start in range(0, len(values) - step + 1, step):
             low, high, target = values[start], values[start + step - 2], values[start + step - 1]
-            if not isinstance(low, bytes) or not isinstance(high, bytes):
+            if not isinstance(low, bytes) or not isinstance(high, bytes) or max(len(low), len(high)) > 4:
                 continue
             first = int.from_bytes(low, "big")
-            count = min(int.from_bytes(high, "big") - first + 1, 65536 - len(table))
+            count = max(0, min(int.from_bytes(high, "big") - first + 1, room))
+            room -= count
+            text = _pdf_target(target) if isinstance(target, bytes) else ""
             for offset in range(count):
                 if isinstance(target, list):
                     if offset >= len(target):
                         break
-                    text = target[offset].decode("utf-16-be", "replace")
-                else:
-                    text = target.decode("utf-16-be", "replace")
-                    if offset and text:
-                        text = text[:-1] + chr(min(ord(text[-1]) + offset, 0x10FFFF))
+                    text = _pdf_target(target[offset])
+                elif offset and text:
+                    text = text[:-1] + chr(min(ord(text[-1]) + 1, 0x10FFFF))
                 table[len(low), first + offset] = text
-    return table
+    return table, room
 
 
 def read_pdf(data, seconds=PARSE_SECONDS, max_decoded=MAX_DECODED_BYTES):
@@ -1071,6 +1997,7 @@ def read_pdf(data, seconds=PARSE_SECONDS, max_decoded=MAX_DECODED_BYTES):
     """
     end = time.thread_time() + seconds
     room = max_decoded
+    codes = MAX_PDF_CODES
     complete = True
     # An encrypted file yields only noise. It needs a person and a pinned_documents entry.
     encrypted = b"/Encrypt" in data
@@ -1089,19 +2016,23 @@ def read_pdf(data, seconds=PARSE_SECONDS, max_decoded=MAX_DECODED_BYTES):
         stop = len(data) if stop < 0 else stop
         if b"/Image" in header or b"/Length1" in header or b"/FontFile" in header:
             continue
+        stream, wrapped = view[match.end() : stop], b"/ASCII85Decode" in header or b"/A85" in header
+        if wrapped:
+            stream = _ascii85(stream, room)
         if b"/FlateDecode" in header or b"/Fl " in header:
             try:
-                stream = zlib.decompressobj().decompress(view[match.end() : stop], room)
+                stream = zlib.decompressobj().decompress(stream, room)
             except zlib.error:
                 continue
-        elif b"/Filter" in header:
+        elif b"/Filter" in header and not wrapped:
             continue
         else:
-            stream = data[match.end() : min(stop, match.end() + room)]
+            stream = bytes(stream[:room])
         room -= len(stream)
         if b"beginbfchar" in stream or b"beginbfrange" in stream:
             if len(tables) < 40:
-                tables.append(_pdf_cmap(stream))
+                table, codes = _pdf_cmap(stream, codes)
+                tables.append(table)
         elif b"/ObjStm" in header:
             titled.append(stream)
         elif b"Tj" in stream or b"TJ" in stream:
@@ -1116,37 +2047,69 @@ def read_pdf(data, seconds=PARSE_SECONDS, max_decoded=MAX_DECODED_BYTES):
             pieces.append(_pdf_string(token["text"])[0] if token["text"] else " ")
         pieces.append(" ")
     texts = ["".join(p if isinstance(p, str) else p.decode("cp1252", "replace") for p in pieces)]
+    left = MAX_PDF_TEXT_CHARS - len(texts[0])
     for table in tables:
-        if time.thread_time() > end:
-            complete = False
+        if left <= 0 or time.thread_time() > end:
             break
         width = max((key[0] for key in table), default=1)
-        texts.append("".join(
-            p if isinstance(p, str) else "".join(
-                table.get((width, int.from_bytes(p[i : i + width], "big")), "") for i in range(0, len(p), width))
-            for p in pieces))
+        reading = []
+        for p in pieces:
+            reading.append((p if isinstance(p, str) else "".join(
+                table.get((width, int.from_bytes(p[i : i + width], "big")), "") for i in range(0, len(p), width)))[:left])
+            left -= len(reading[-1])
+        texts.append("".join(reading))
+    complete = complete and left > 0 and time.thread_time() <= end
     titles = [_pdf_label(m.group(1)) for blob in titled for m in list(_PDF_TITLE.finditer(blob))[:200]]
-    return Document(" \n ".join(texts), titles, complete=complete)
+    document = Document(" \n ".join(texts), titles, complete=complete)
+    document.locked = encrypted
+    return document
 
 
+# Labels as browsers read them, with the Python codec for each.
 _CHARSETS = {
-    "utf-8": "utf-8", "utf8": "utf-8", "us-ascii": "cp1252", "ascii": "cp1252", "iso-8859-1": "cp1252",
-    "latin1": "cp1252", "windows-1252": "cp1252", "cp1252": "cp1252", "utf-16": "utf-16",
-    "utf-16le": "utf-16-le", "utf-16be": "utf-16-be",
+    label: codec for codec, labels in {
+        "utf-8": "utf-8 utf8 unicode-1-1-utf-8", "utf-16-le": "utf-16 utf-16le", "utf-16-be": "utf-16be",
+        "cp1252": "windows-1252 cp1252 x-cp1252 iso-8859-1 iso8859-1 iso_8859-1 iso88591 latin1 l1 us-ascii ascii",
+        "cp1250": "windows-1250 cp1250 x-cp1250", "iso8859-2": "iso-8859-2 iso8859-2 latin2 l2",
+        "cp1251": "windows-1251 cp1251 x-cp1251", "iso8859-5": "iso-8859-5 iso8859-5 cyrillic",
+        "koi8-r": "koi8-r koi8 koi koi8_r", "koi8-u": "koi8-u koi8-ru", "cp1253": "windows-1253 cp1253",
+        "iso8859-7": "iso-8859-7 iso8859-7 greek", "cp1254": "windows-1254 cp1254 iso-8859-9 iso8859-9 latin5 l5",
+        "cp1255": "windows-1255 cp1255", "iso8859-8": "iso-8859-8 iso8859-8 iso-8859-8-i hebrew",
+        "cp1256": "windows-1256 cp1256", "iso8859-6": "iso-8859-6 iso8859-6 arabic", "cp1257": "windows-1257 cp1257",
+        "cp1258": "windows-1258 cp1258", "cp874": "windows-874 tis-620 iso-8859-11 iso8859-11 dos-874",
+        "iso8859-15": "iso-8859-15 iso8859-15 latin9 l9", "mac-roman": "macintosh mac x-mac-roman",
+        "gb18030": "gb18030 gbk gb2312 gb_2312 gb_2312-80 x-gbk chinese", "big5hkscs": "big5 big5-hkscs cn-big5 x-x-big5",
+        "cp932": "shift_jis shift-jis sjis x-sjis ms_kanji windows-31j ms932", "euc_jp": "euc-jp x-euc-jp",
+        "iso2022_jp": "iso-2022-jp", "cp949": "euc-kr euckr ks_c_5601-1987 ksc5601 ksc_5601 korean windows-949",
+    }.items() for label in labels.split()
 }
+_CHARSET_IN_PAGE = re.compile(rb"<(?:meta\b[^<>]*?|\?xml\b[^<>]*?en)c(?:harset|oding)\s*=\s*[\"']?\s*([\w.:-]+)", re.I)
 
 
 def decode_body(body, headers):
-    """Decode with a short list of charsets, so a page cannot select an unusual codec."""
-    if body.startswith((b"\xff\xfe", b"\xfe\xff")):
-        return body.decode("utf-16", "replace")
-    declared = _CHARSETS.get((headers.get_content_charset() or "").lower())
-    if declared:
-        return body.decode(declared, "replace").lstrip("\ufeff")
+    """(text, problem). Read with a listed character set, so a page cannot select an unusual one."""
+    for mark, codec in ((b"\xef\xbb\xbf", "utf-8"), (b"\xff\xfe", "utf-16-le"), (b"\xfe\xff", "utf-16-be")):
+        if body.startswith(mark):
+            return body[len(mark) :].decode(codec, "replace"), None
+    label = (headers.get_content_charset() or "").strip(" \"'")
+    codec = _CHARSETS.get(label)
+    inside = _CHARSET_IN_PAGE.search(body[:1024])
+    if codec is None and inside:
+        label = inside[1].decode("ascii").lower()
+        codec = _CHARSETS.get(label)
+        if codec and codec.startswith("utf-16"):  # a page that could be read this far is not UTF-16
+            codec = "utf-8"
+    if codec:
+        return body.decode(codec, "replace"), None
+    if label:
+        return body.decode("cp1252", "replace"), f"the character set {label[:40]!r} is not one this checker reads"
     try:
-        return body.decode("utf-8-sig")
+        return body.decode("utf-8"), None
     except UnicodeDecodeError:
-        return body.decode("cp1252", "replace")
+        # Western text has a few letters outside ASCII. A text full of them is something else.
+        foreign = len(body) - len(body.translate(None, bytes(range(128, 256))))
+        return body.decode("cp1252", "replace"), (
+            "the page does not say which character set it uses" if foreign * 5 > len(body) else None)
 
 
 def host_matches(host, suffixes):
@@ -1154,40 +2117,97 @@ def host_matches(host, suffixes):
 
 
 def find_reject_signal(page, final_host=""):
-    """Return why the page looks parked, for sale or injected with spam, or None."""
-    if host_matches(final_host, PARKING_HOSTS):
-        return f"the link ends at a domain parking service ({final_host})"
-    for source in page.resources:
-        with contextlib.suppress(ValueError):
-            source_host = urlsplit(urljoin("https://page.invalid/", source)).hostname or ""
-            if host_matches(source_host, PARKING_HOSTS):
-                return f"the page loads a domain parking service ({source_host})"
-    short = len(page.visible) < SHORT_PAGE_CHARS
+    """(why, cause) when the page looks parked, for sale or injected with spam, or None.
 
-    parked = [p for p in PARKED_PHRASES if page.headline.count(p)]
+    The cause is what a confirmed_urls entry would have to cover. It is empty unless the
+    words could be an official notice on a government host.
+    """
+    if host_matches(final_host, PARKING_HOSTS):
+        return f"the link ends at a domain parking service ({final_host})", ""
+    for source_host in {link_host(source, page.base) for source in set(page.resources)}:
+        if host_matches(source_host, PARKING_HOSTS):
+            return f"the page loads a domain parking service ({source_host})", ""
+    short = len(page.visible) < SHORT_PAGE_CHARS
+    official = is_government(final_host)
+
+    def uses(phrase, *places):
+        """How often the page uses the phrase. Ordinary phrases that contain it do not count."""
+        check_time(page.end)
+        masks = WEAK_MASKS if phrase in WEAK_PHRASES else PARKED_MASKS if phrase in PARKED else ()
+        return sum(place.count(phrase, masks, SPAM_REPEATS) for place in places)
+
+    def verdict(label, where, phrases):
+        cause = ""
+        if official and DECISIVE_PHRASES.isdisjoint(phrases):
+            # The entry has to name every phrase, so a phrase that is new later is not covered.
+            everything = [p for _, group in SPAM_GROUPS for p in group if uses(p, page.headline, page.visible, page.hidden)]
+            everything += [p for p in PARKED_PHRASES if uses(p, page.headline, page.visible, page.hidden)]
+            if DECISIVE_PHRASES.isdisjoint(everything):
+                cause = "wording " + ", ".join(sorted({*everything, *phrases}))
+        return f"{label}: {where} {', '.join(map(repr, phrases[:4]))}", cause
+
+    parked = [p for p in PARKED_PHRASES if uses(p, page.headline)]
     if parked:
-        return f"parked or for sale: title or heading says {parked[0]!r}"
-    parked = [p for p in PARKED_PHRASES if page.visible.count(p) or page.hidden.count(p)]
+        return verdict("parked or for sale", "title or heading says", parked)
+    parked = [p for p in PARKED_PHRASES if uses(p, page.visible, page.hidden)]
     if len(parked) >= 2 or (parked and short):
-        return f"parked or for sale: page says {', '.join(map(repr, parked[:3]))}"
+        return verdict("parked or for sale", "page says", parked)
 
     for label, phrases in SPAM_GROUPS:
-        headline = [p for p in phrases if page.headline.count(p)]
+        headline = [p for p in phrases if p not in SUPPORTING_PHRASES and uses(p, page.headline)]
         if headline:
-            return f"{label}: title or heading says {headline[0]!r}"
-        counts = {}
-        for phrase in phrases:
-            if phrase not in HEADLINE_ONLY_PHRASES:
-                found = page.visible.count(phrase) + page.hidden.count(phrase)
-                if found:
-                    counts[phrase] = found
-        if len(counts) >= 2 or sum(counts.values()) >= 4 or (counts and short):
-            return f"{label}: page says {', '.join(map(repr, list(counts)[:3]))}"
+            return verdict(label, "title or heading says", headline)
+        counts = {p: n for p in phrases if (n := uses(p, page.visible, page.hidden))}
+        weak = {p.removesuffix("s"): p for p in counts if p in WEAK_PHRASES}  # "casino" and "casinos" are one word
+        strong = {p: n for p, n in counts.items() if p not in WEAK_PHRASES | SUPPORTING_PHRASES}
+        if strong:
+            strong |= {p: n for p, n in counts.items() if p in SUPPORTING_PHRASES}
+        if len(strong) >= 2 or sum(strong.values()) >= SPAM_REPEATS or (strong and short) or (
+                not DECISIVE_PHRASES.isdisjoint(strong)):
+            return verdict(label, "page says", list(strong))
+        if len(weak) >= WEAK_PHRASES_TOGETHER:
+            return verdict(label, "page says", list(weak.values()))
+    spam = find_spam_links(page, final_host)
+    return spam and verdict(*spam)
+
+
+def find_spam_links(page, final_host):
+    """Links with harmless words whose targets are spam. The site's own links do not count."""
+    addresses = list(dict.fromkeys(page.links))
+    words = [re.sub(r"[\W_]+", " ", unquote(address)).casefold() for address in addresses]
+    everything = "\n".join(words)
+    starts = list(itertools.accumulate((len(text) + 1 for text in words), initial=0))
+    hits, phrases = {}, []
+    for phrase in map(_folded, LINK_PHRASES):
+        check_time(page.end)
+        at = everything.find(phrase)
+        while at >= 0:
+            end = at + len(phrase)
+            if not (_separated(phrase) and re.search(r"\w", everything[max(0, at - 1) : at] + everything[end : end + 1])):
+                line = bisect.bisect_right(starts, at) - 1
+                host = link_host(addresses[line], page.base)
+                if host and not host_matches(host, (canonical_host(final_host), "page.invalid")):
+                    hits[line] = host
+                    phrases.append(phrase)
+                    if phrase in DECISIVE_PHRASES or len(hits) >= SPAM_LINKS:
+                        return "spam links", f"{len(hits)} link targets, the first at {next(iter(hits.values()))}, use", list(
+                            dict.fromkeys(phrases))
+                end = starts[line + 1]  # one phrase in one link is enough
+            at = everything.find(phrase, end)
     return None
 
 
-def find_waf(status, headers, page):
-    """Name the vendor if this is a refusal or a challenge. It is never solved."""
+def foreign_script_share(text):
+    """The share of letters that are not Latin, after look-alike letters were folded."""
+    letters = sum(map(str.isalpha, text))
+    return sum(1 for _ in _NOT_LATIN.finditer(text)) / letters if letters else 0.0
+
+
+def find_waf(status, headers, page, named=False):
+    """Name the vendor if this is a refusal or a challenge. It is never solved.
+
+    named means that the page shows its state and subject, which a challenge page does not.
+    """
     if status in WAF_STATUSES_EXCLUDED:
         return None
     if headers.get("cf-mitigated"):
@@ -1199,8 +2219,8 @@ def find_waf(status, headers, page):
         for vendor, pattern in WAF_HEADLINES:
             if pattern.search(title):
                 return vendor
-        # Real pages can quote these words, so they count only on a short page.
-        if len(page.visible) < SHORT_PAGE_CHARS:
+        # Real pages can use these words, so they count only on a short page.
+        if len(page.visible) < SHORT_PAGE_CHARS and not named:
             for vendor, phrase in WAF_TEXT:
                 if page.visible.contains(phrase) or page.noscript.contains(phrase):
                     return vendor
@@ -1211,16 +2231,18 @@ def find_waf(status, headers, page):
     return "unidentified" if status in (403, 429) else None
 
 
-def find_soft_404(page, final_path):
+def find_soft_404(page, final_path, named=False):
+    """(why, cause) when the page says that it is missing, or None. The cause is empty unless the
+    words are only in the text of a page that names its state and subject, as in a notice about a move."""
     if SOFT_404_PATH.search(final_path.split("?", 1)[0]):
-        return f"the link ends at an error page ({final_path[:80]})"
+        return f"the link ends at an error page ({final_path[:80]})", ""
     for label, text in (("title", page.title.casefold()), ("heading", page.heading.tight.casefold()[:300])):
         # A title such as "Page not found | Nebraska DHHS" is split on separators.
         for piece in (text, *re.split(r"\s[|:\u00bb-]\s", text)):
             if SOFT_404_HEADLINES.search(piece):
-                return f"HTTP 200 but the {label} says {piece[:80]!r}"
+                return f"HTTP 200 but the {label} says {piece[:80]!r}", ""
     if len(page.visible) < SHORT_PAGE_CHARS and SOFT_404_BODY.search(page.visible.forms[1]):
-        return "HTTP 200 but the page says the content is missing"
+        return "HTTP 200 but the page says the content is missing", "missing_page_words" if named else ""
     return None
 
 
@@ -1230,11 +2252,28 @@ def canonical_host(host):
     return host.removeprefix("www.")
 
 
+def is_government(host):
+    return bool(host_owner(host)) or host.endswith((".gov", ".mil"))
+
+
+def settles(covers, cause):
+    """True when a confirmed_urls entry names everything that is in the way."""
+    kind, _, names = cause.partition(" ")
+    covered, _, confirmed = covers.partition(" ")
+    return bool(cause) and kind == covered and set(names.split(", ")) <= set(confirmed.split(", "))
+
+
+def is_fresh(day):
+    """A person's confirmation counts for a limited time. One day ahead allows for time zones."""
+    age = datetime.datetime.now(datetime.UTC).date() - datetime.date.fromisoformat(day)
+    return -1 <= age.days <= CONFIRMATION_DAYS
+
+
 class Policy:
     """scripts/link_policy.json, validated strictly so that a typo cannot loosen it."""
 
     SECTIONS = ("official_hosts", "publisher_hosts", "denied_hosts", "waf_gated_urls", "url_overrides",
-                "pinned_documents")
+                "pinned_documents", "confirmed_urls")
 
     def __init__(self, raw):
         if not isinstance(raw, dict):
@@ -1242,13 +2281,14 @@ class Policy:
         unknown = set(raw) - set(self.SECTIONS) - {"about"}
         if unknown:
             raise ConfigError(f"unknown policy sections: {', '.join(sorted(unknown))}")
-        self.official = self._hosts(raw, "official_hosts", {"states", "evidence"})
+        self.official = self._hosts(raw, "official_hosts", {"states", "evidence", "confirmed"})
         self.publisher = self._hosts(raw, "publisher_hosts", {"fields", "max_connections"})
         self.denied = dict(HARD_DENIED_HOSTS)
         self.denied.update({h: e["reason"] for h, e in self._hosts(raw, "denied_hosts", set()).items()})
         self.waf = self._urls(raw, "waf_gated_urls", {"declared_on"})
         self.overrides = self._urls(raw, "url_overrides", {"identity_any", "terms_any"})
         self.documents = self._urls(raw, "pinned_documents", {"sha256", "confirmed_on"})
+        self.confirmed = self._urls(raw, "confirmed_urls", {"covers", "confirmed_on"})
 
         for host, entry in self.official.items():
             states = entry["states"]
@@ -1259,13 +2299,19 @@ class Policy:
                 str(link).startswith("https://") for link in evidence
             ):
                 raise ConfigError(f"official_hosts {host}: evidence must be a list of https URLs")
+            sources = [link_host(link) for link in evidence]
+            if not any(map(is_government, sources)) or any(host_matches(source, (host,)) for source in sources):
+                raise ConfigError(f"official_hosts {host}: evidence needs a government page and never the host itself")
+            if not isinstance(entry["confirmed"], bool):
+                raise ConfigError(f"official_hosts {host}: confirmed must be true or false")
         for host, entry in self.publisher.items():
             if not isinstance(entry["fields"], list) or not entry["fields"] or "boards" in entry["fields"]:
                 raise ConfigError(f"publisher_hosts {host}: fields must be a list and can never include boards")
             if not isinstance(entry["max_connections"], int) or not 1 <= entry["max_connections"] <= 8:
                 raise ConfigError(f"publisher_hosts {host}: max_connections must be 1 to 8")
         for section, key, entries in (("waf_gated_urls", "declared_on", self.waf),
-                                      ("pinned_documents", "confirmed_on", self.documents)):
+                                      ("pinned_documents", "confirmed_on", self.documents),
+                                      ("confirmed_urls", "confirmed_on", self.confirmed)):
             for url, entry in entries.items():
                 try:
                     datetime.date.fromisoformat(entry[key])
@@ -1281,6 +2327,19 @@ class Policy:
                     isinstance(t, str) and len(clean(t)) >= 4 for t in terms
                 ):
                     raise ConfigError(f"url_overrides {url}: {key} needs terms of at least 4 characters")
+            if {_folded(t) for t in entry["identity_any"]} & {_folded(t) for t in entry["terms_any"]}:
+                raise ConfigError(f"url_overrides {url}: one term cannot prove both the identity and the subject")
+        for url, entry in self.confirmed.items():
+            kind, _, names = str(entry["covers"]).partition(" ")
+            if kind == "wording":
+                known = {p for _, group in SPAM_GROUPS for p in group} | PARKED
+                if not is_government(link_host(url)) or not set(names.split(", ")) <= known - DECISIVE_PHRASES:
+                    raise ConfigError(f"confirmed_urls {url}: 'wording PHRASE' needs a government host and the phrases "
+                                      "that a report names")
+            elif entry["covers"] not in COVERS and not (
+                    kind == "leads_to" and re.fullmatch(r"[a-z0-9.-]+(?:, [a-z0-9.-]+)*", names)):
+                raise ConfigError(f"confirmed_urls {url}: covers must be 'leads_to HOST', 'wording PHRASE' or one of "
+                                  f"{', '.join(sorted(COVERS))}")
         for section in (self.official, self.publisher):
             for host in section:
                 if self.denial(host):
@@ -1345,7 +2404,7 @@ class Policy:
         owner = host_owner(host)
         if owner and states - {owner}:
             return f"{host} belongs to {owner} but is used for {', '.join(sorted(states - {owner}))}"
-        if owner or host.endswith((".gov", ".mil")):
+        if is_government(host):
             return None
         name = canonical_host(host)
         if name in self.official:
@@ -1392,14 +2451,19 @@ def _no_duplicate_keys(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ConfigError(f"duplicate JSON key {key!r}: the first value would be silently ignored")
+            raise ValueError(f"duplicate JSON key {key!r}: the first value would be silently ignored")
         result[key] = value
     return result
 
 
+def _no_constants(name):
+    raise ValueError(f"{name} is not JSON")
+
+
 def load_json(path):
     try:
-        return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_keys)
+        return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_keys,
+                          parse_constant=_no_constants)
     except ValueError as exc:
         raise ConfigError(f"{Path(path).name} is not valid JSON: {exc}") from None
 
@@ -1477,6 +2541,40 @@ def collect_links(data, only=frozenset()):
     return links, problems
 
 
+def changed_links(links, old):
+    """The links that are new, or that now stand for a state or subject they did not before."""
+    def uses(references):
+        return {(r.state, r.topic) for r in references}
+
+    return {url: refs for url, refs in links.items() if uses(refs) - uses(old.get(url, ()))}
+
+
+def links_with_new_policy(links, raw, old):
+    """The links whose own address or host has a policy entry that was added, changed or removed."""
+    urls, hosts = set(), set()
+    for section in Policy.SECTIONS:
+        key, names = ("host", hosts) if section.endswith("_hosts") else ("url", urls)
+        now, before = ({entry[key]: entry for entry in policy.get(section, [])} for policy in (raw, old))
+        names.update(name for name in now.keys() | before.keys() if now.get(name) != before.get(name))
+    return {url: refs for url, refs in links.items() if url in urls or host_matches(link_host(url), hosts)}
+
+
+def links_to_check(links, args):
+    """Every link, or with --changed-from only what differs from the older files."""
+    if not args.changed_from:
+        return links
+    try:
+        found = changed_links(links, collect_links(load_json(args.changed_from), args.only)[0])
+        if args.changed_policy_from:
+            found |= links_with_new_policy(links, load_json(args.policy), load_json(args.changed_policy_from))
+        return {url: refs for url, refs in links.items() if url in found}
+    except (ConfigError, OSError, AttributeError, KeyError, TypeError) as exc:
+        # A pull request that repairs a broken file must be able to pass.
+        names = " or ".join(path.name for path in (args.changed_from, args.changed_policy_from) if path)
+        print(f"note: {names} cannot be compared with, so all links are checked: {console_safe(exc)}", file=sys.stderr)
+        return links
+
+
 # --- Content evidence -----------------------------------------------------------
 
 def required_terms(references):
@@ -1508,34 +2606,44 @@ def host_owner(host):
 
 
 def _find_term(page, terms, minimum, masks=()):
-    """First term in the title or main heading, or used often enough in the text."""
+    """(where a term is used or None, whether a visitor can see it in the page itself)."""
     for term in terms:
-        if page.headline.count(term, masks):
-            return f"{term!r} in the title or heading"
+        if page.heading.count(term, masks):
+            return f"{term!r} in the main heading", True
     counts = {term: page.visible.count(term, masks) for term in terms}
     best = max(counts, key=counts.get)
     if counts[best] >= minimum:
-        return f"{best!r} in the text ({counts[best]})"
-    return None
+        return f"{best!r} in the text ({counts[best]})", True
+    if sum(map(bool, counts.values())) >= 2 and page.visible.mentions(terms) >= minimum:
+        return f"{best!r} and similar words in the text", True
+    for term in terms:
+        if page.titles.count(term, masks):
+            return f"{term!r} in the title", bool(counts[best])
+    return None, False
 
 
 def _find_identity(page, state, topics, host):
     terms = (STATE_NAMES[state].casefold(), *EXTRA_IDENTITY_TERMS.get(state, ()))
-    hit = _find_term(page, terms, 1, IDENTITY_MASKS.get(state, ()))
+    hit, seen = _find_term(page, terms, 1, IDENTITY_MASKS.get(state, ()))
     if hit:
-        return hit
+        return hit, seen
     # An abbreviation counts only in an official-looking phrase, matched with its
     # case: "MD" and "PA" mean something else on these pages.
     pattern = re.compile(rf"(?<!\w)(?:{state} (?:State )?(?:Board|Department|Dept)|{state}\.gov)(?!\w)")
-    if any(pattern.search(text) for text in (page.title, *page.visible.cased)):
-        return f"{state!r} with an agency name"
+    seen = any(map(pattern.search, page.visible.cased))
+    if seen or pattern.search(page.title):
+        return f"{state!r} with an agency name", seen
     if host_owner(host) == state and all(topic.startswith(LEGAL_SOURCE_FIELDS) for topic in topics):
-        return f"legal text on a host the state controls ({host})"
-    return None
+        return f"legal text on a host the state controls ({host})", False
+    return None, False
 
 
 def verify_content(page, references, host="", override=None):
-    """Return (evidence found, evidence missing). A pass needs nothing missing."""
+    """Return (evidence found, evidence missing). A pass needs nothing missing.
+
+    A title outlives the page it was written for, so it is not enough alone. On a
+    government host the text has to show the state or the subject, elsewhere both.
+    """
     found, missing = [], []
 
     def record(label, hit, failure):
@@ -1543,17 +2651,35 @@ def verify_content(page, references, host="", override=None):
 
     if override:
         for label, key in (("identity", "identity_any"), ("subject", "terms_any")):
-            record(label, _find_term(page, override[key], 1), "none of " + ", ".join(override[key]))
+            record(label, _find_term(page, override[key], 1)[0], "none of " + ", ".join(override[key]))
         return found, missing
     for state, topics in required_terms(references).items():
+        identity, shown = None, False
         if state is not None:
-            record(f"{state} identity", _find_identity(page, state, topics, host), f"{STATE_NAMES[state]} is not named")
+            identity, shown = _find_identity(page, state, topics, host)
+            record(f"{state} identity", identity, f"{STATE_NAMES[state]} is not named")
         for topic, wanted in topics.items():
+            label = f"{state or 'top level'} {topic}"
             if wanted is None:
                 missing.append(f"{topic}: no expected terms are defined, add them to FIELD_TERMS or url_overrides")
+                continue
+            subject, seen = _find_term(page, wanted, 2)
+            record(label, subject, f"no term such as {wanted[0]!r}")
+            if state is None:
+                enough = seen
             else:
-                record(f"{state or 'top level'} {topic}", _find_term(page, wanted, 2), f"no term such as {wanted[0]!r}")
+                enough = shown or seen if is_government(host) else shown and seen
+            if subject and (identity or state is None) and not enough:
+                missing.append(f"{label}: named only in the title, not in text a visitor can see")
     return found, missing
+
+
+def named_out_of_sight(page, references, host, override):
+    """True when the words are all there once hidden text, labels and the title are read as well."""
+    whole = copy.copy(page)
+    whole.visible = Text([page.title, " ", page.visible.cased[1], " ", page.hidden.cased[1]])
+    whole.heading = whole.titles = Text([])
+    return not verify_content(whole, references, host, override)[1]
 
 
 # --- Checking -----------------------------------------------------------------
@@ -1574,16 +2700,33 @@ class Result:
     permanent: bool = False
     publisher: bool = False
     waf_declared: bool = False
+    cause: str = ""  # what a confirmed_urls entry would have to cover
+    confirmed_on: str = ""  # the date of the confirmed_urls entry that settles this outcome
     sha256: str | None = None  # documents only
+    notes: list = dataclasses.field(default_factory=list)  # harmless, but worth a look
 
     @property
     def needs_declaration(self):
         return self.outcome == WAF_GATED and not self.waf_declared
 
+    @property
+    def covered(self):
+        """A person's dated entry stands in for the check."""
+        return bool(self.confirmed_on) or (self.outcome == WAF_GATED and self.waf_declared)
+
+    @property
+    def unverified(self):
+        """Nothing proved the link right or wrong."""
+        return not (self.outcome == OK or self.covered or self.fails())
+
     def fails(self, strict=False):
         if self.outcome == OK:
             return False
-        if strict or self.outcome in ALWAYS_FAIL:
+        if strict:
+            return True
+        if self.confirmed_on:
+            return False
+        if self.outcome in ALWAYS_FAIL:
             return True
         if self.outcome == HTTP_ERROR:
             return self.status in (404, 410)
@@ -1603,6 +2746,8 @@ class Result:
             "document_sha256": self.sha256,
             "waf_declared": self.waf_declared,
             "needs_declaration": self.needs_declaration,
+            "confirmed_on": self.confirmed_on,
+            "notes": self.notes,
             "attempts": self.attempts,
             "seconds": round(self.seconds, 2),
             "references": [{"state": r.state, "field": r.field} for r in self.references],
@@ -1657,13 +2802,17 @@ class Checker:
             result = Result(url, references, CONTENT_MISMATCH, "not checked", attempts=attempt)
             try:
                 if self.run_deadline is not None and time.monotonic() > self.run_deadline:
-                    raise network_error("not checked: the run time budget was used up", retryable=False)
+                    raise CheckError(NOT_CHECKED, "the run time budget was used up")
                 self._follow(result)
                 break
             except CheckError as exc:
                 result.outcome, result.detail, result.permanent = exc.outcome, exc.detail, exc.permanent
+                result.cause = exc.cause
                 if not exc.retryable:
                     break
+            except TooMuch as exc:
+                result.outcome, result.detail = CONTENT_MISMATCH, f"cannot be verified: {exc}"
+                break
             except Exception as exc:  # a checker bug must never look like a pass
                 result.outcome = CONTENT_MISMATCH
                 result.detail = f"internal checker error, so the page is unverified: {type(exc).__name__}: {exc}"
@@ -1672,12 +2821,20 @@ class Checker:
                 time.sleep(self.retry_delay)
         result.seconds = time.monotonic() - started
         result.publisher = self.policy.is_publisher(url)
-        result.waf_declared = url in self.policy.waf
+        result.waf_declared = url in self.policy.waf and is_fresh(self.policy.waf[url]["declared_on"])
+        entry = self.policy.confirmed.get(url)
+        if entry and settles(entry["covers"], result.cause) and is_fresh(entry["confirmed_on"]):
+            result.confirmed_on = entry["confirmed_on"]
+            result.detail += f". A person opened the link and confirmed it on {result.confirmed_on}"
+        elif result.cause and result.fails():
+            result.detail += (f". If a person opens it and the page is right, add a confirmed_urls entry "
+                              f"that covers {result.cause!r}")
         return result
 
     def _follow(self, result):
         """Request the link, vetting every hop, then judge the page it ends on."""
         url = result.url
+        result.notes = []  # a second attempt starts over
         seen = set()
         time_left = self.url_timeout
         while True:
@@ -1685,12 +2842,16 @@ class Checker:
             reason = self.policy.denial(target.host)
             if reason:
                 raise blocked(f"{target.host} is on the denylist: {reason}")
-            if not seen:
-                problem = self.policy.host_problem(target.host, result.references)
-                if problem:
-                    raise blocked(problem)
+            for host, vendor in WAF_HOSTS.items():
+                if host_matches(target.host, (host,)):
+                    raise CheckError(WAF_GATED, f"sent to a challenge page ({vendor}), which was not contacted")
+            problem = self.policy.host_problem(target.host, result.references)
+            # Behind a proxy no address can be checked, so there every hop has to be on policy.
+            if problem and (not seen or self.transport.uses_proxy):
+                raise blocked(problem)
             if target.url in seen:
-                raise blocked("redirect loop (the site may insist on cookies, which are not kept)")
+                raise blocked("redirect loop (the site may insist on cookies, which are not kept)",
+                              cause="" if problem else "redirect_loop")
             seen.add(target.url)
             result.final_url = target.url
             with self.gate.slot(target.host):
@@ -1701,15 +2862,23 @@ class Checker:
                 )
             time_left = max(0.0, time_left - (time.monotonic() - hop_started))
             result.status = response.status
-            page = None
             if response.status in REDIRECT_STATUSES and response.headers.get("Location"):
                 location = response.headers["Location"]
             else:
-                page = self._parse(response)
-                location = self._meta_refresh(page, target) if response.status == 200 else None
-                if location is None:
-                    self._judge(result, target, response, page)
+                if problem and not response.is_page:  # nothing from a stranger's document is worth parsing
+                    raise blocked(f"the link ends off policy: {problem}")
+                page = self._parse(response, target.url)
+                forward = self._refresh(response, page, target) if response.status == 200 else None
+                # The page is on screen until the refresh happens, and a script can cancel it. So a
+                # slow refresh, or a page that would fail by itself, is judged here.
+                if forward is None or forward[0] > SLOW_REFRESH or problem or response.problem or (page and (
+                        find_reject_signal(page, target.host) or self._leads_to(page, target, result.references)[0])):
+                    self._judge(result, target, response, page, problem, forward)
                     return
+                if page and len(page.visible) >= EMPTY_PAGE_CHARS:
+                    result.notes.append(
+                        f"visitors first see a page titled {page.title!r}, which forwards after {forward[0]} seconds")
+                location = forward[1]
             if len(result.redirects) >= MAX_REDIRECTS:
                 raise blocked(f"more than {MAX_REDIRECTS} redirects")
             url = self._next_hop(target, location)
@@ -1729,31 +2898,75 @@ class Checker:
         except ValueError:
             raise blocked("the redirect target is malformed") from None
         if scheme == "http":
-            raise blocked(f"the redirect drops from https to http ({url[:200]})")
+            raise blocked(f"the redirect drops from https to http ({url[:200]})",
+                          cause="http_hop" if link_host(url) == target.host else "")
         return url
 
     @staticmethod
-    def _meta_refresh(page, target):
-        """A quick meta refresh is a redirect. A slow one, or one to itself, is a reload."""
-        if page is None or page.refresh is None:
+    def _refresh(response, page, target):
+        """(seconds, address) of the refresh a browser would follow, or None. A reload of the page does not count."""
+        found = parse_refresh(", ".join(response.headers.get_all("Refresh") or ()))
+        if found:
+            found = found[0], found[1] and resolve(found[1], target.url)
+        if page and page.refresh and (found is None or page.refresh[0] <= found[0]):
+            found = page.refresh
+        if not found or not found[1]:
             return None
-        delay, address = page.refresh
-        if delay > 10 or not address:
-            return None
-        with contextlib.suppress(CheckError, ValueError):
-            if vet_url(urljoin(target.url, address)).url == target.url:
+        with contextlib.suppress(CheckError):
+            if vet_url(found[1]).url == target.url:
                 return None
-        return address
+        return found
+
+    def _leads_to(self, page, target, references, forward=None):
+        """({host: why}, notes) for the hosts off policy that the page puts in front of the visitor.
+
+        Scripts are read, not run, so a click handler can be reported here as well.
+        """
+        shown = len(page.visible)
+        places = list(page.script_targets)
+        if forward:
+            places.append(("a refresh leads to", forward[1]))
+        places += [("a frame shows", address) for address, over, box in page.frames
+                   if over or shown < EMPTY_PAGE_CHARS or (box and shown < SHORT_PAGE_CHARS)]
+        found, notes = {}, []
+
+        def off_policy(address):
+            check_time(page.end)
+            host = link_host(address, page.base)
+            own = host_matches(host, (canonical_host(target.host),))
+            return host if host and not own and self.policy.host_problem(host, references) else ""
+
+        for why, address in dict.fromkeys(places):
+            host = off_policy(address)
+            if host and why.startswith("a script") and self._is_helper(address, page.base, host):
+                notes.append(f"{why} {host}")
+            elif host:
+                found.setdefault(host, f"{why} {host}, which is off policy")
+        notes += [f"a large frame shows {host}, which is not a listed host" for host in map(off_policy, page.tall_frames) if host]
+        links = list(dict.fromkeys(page.links))
+        everything = clean(unquote(" ".join(links))).casefold().replace("\u3002", ".") if self.policy.denied else ""
+        for name in self.policy.denied:
+            if page.visible.contains(name) or (name in everything and any(
+                    host_matches(link_host(address, page.base), (name,)) for address in links)):
+                found.setdefault(name, f"the page sends readers to {name}, which is on the denylist")
+        return found, list(dict.fromkeys(notes))
+
+    def _is_helper(self, address, base, host):
+        parts = urlsplit(resolve(address, base))
+        paths = HELPER_PLACES.get(host)
+        if paths is None or not (parts.path in ("", "/") or parts.path.startswith(paths)):
+            return False
+        # A translation or search service can be handed the address of any page.
+        names = re.findall(r"(?:[\w-]+\.)+[a-z]{2,}", unquote(parts.query).lower())
+        return not any(self.policy.host_problem(name, []) for name in names)
 
     @staticmethod
-    def _parse(response):
-        if response.kind in ("text/html", "application/xhtml+xml"):
-            page = Page(decode_body(response.body, response.headers))
-            if not page.complete:
-                response.problem = response.problem or "the page took too long to parse"
+    def _parse(response, url):
+        if response.is_page:
+            text, problem = decode_body(response.body, response.headers)
+            page = Document(text, squeeze=False) if response.kind == "text/plain" else Page(text, url=url)
+            response.problem = response.problem or problem or page.problem
             return page
-        if response.kind == "text/plain":
-            return Document(decode_body(response.body, response.headers), squeeze=False)
         if b"%PDF-" in response.body[:1024]:
             document = read_pdf(response.body)
             response.partial = response.partial or not document.complete
@@ -1761,22 +2974,22 @@ class Checker:
         response.problem = response.problem or f"the response is {response.kind}, which cannot be read as a page"
         return None
 
-    def _judge(self, result, target, response, page):
+    def _judge(self, result, target, response, page, problem, forward=None):
         result.title = page.title if page else ""
+        override = self.policy.overrides.get(result.url)
 
-        def settle(outcome, detail):
-            result.outcome, result.detail = outcome, detail
+        def settle(outcome, detail, cause=""):
+            result.outcome, result.detail, result.cause = outcome, detail, cause
 
         signal = find_reject_signal(page, target.host) if page else None
         if signal:
-            return settle(HIJACKED, signal)
-        for host, vendor in WAF_HOSTS.items():
-            if host_matches(target.host, (host,)):
-                return settle(WAF_GATED, f"sent to a challenge page ({vendor}), HTTP {response.status}")
-        problem = self.policy.host_problem(target.host, result.references)
+            return settle(HIJACKED, *signal)
         if problem:
             return settle(BLOCKED, f"the link ends off policy: {problem}")
-        vendor = find_waf(response.status, response.headers, page)
+        found, missing = [], ["the page was not read"]
+        if page and response.status == 200:
+            found, missing = verify_content(page, result.references, target.host, override)
+        vendor = find_waf(response.status, response.headers, page, not missing)
         if vendor:
             return settle(WAF_GATED, f"refused by a firewall or challenge page ({vendor}), HTTP {response.status}")
         if response.status != 200:
@@ -1791,20 +3004,33 @@ class Checker:
                 return settle(OK, "host policy and pinned document confirmed")
         if response.problem:
             return settle(CONTENT_MISMATCH, f"cannot be verified: {response.problem}")
-        missing_page = find_soft_404(page, target.path)
+        missing_page = find_soft_404(page, target.path, not missing)
         if missing_page:
-            return settle(SOFT_404, missing_page)
-        found, missing = verify_content(page, result.references, target.host, self.policy.overrides.get(result.url))
+            return settle(SOFT_404, *missing_page)
+        elsewhere, notes = self._leads_to(page, target, result.references, forward)
+        result.notes += notes
+        if elsewhere:
+            return settle(BLOCKED, "; ".join(list(elsewhere.values())[:3]), cause="leads_to " + ", ".join(sorted(elsewhere)))
+        foreign = foreign_script_share(page.visible.tight) if response.is_page else 0
+        if foreign > 0.5:
+            return settle(CONTENT_MISMATCH, f"{foreign:.0%} of the letters on the page are not Latin")
         result.evidence = found
         if missing:
-            hint = ""
+            hint = cause = ""
             if not response.is_page:
-                hint = (f". Text found in the document: {len(page.visible)} characters. If a person confirms it, "
-                        f"add it to pinned_documents with SHA-256 {result.sha256}")
-            elif len(page.visible) < 200:
-                hint = (f". Only {len(page.visible)} characters of text arrived without JavaScript: if the "
-                        "page is right, add a url_overrides entry for words it does send")
-            return settle(CONTENT_MISMATCH, "; ".join(missing) + hint)
+                text = "The PDF is locked, so its text could not be read" if page.locked else (
+                    f"Text found in the document: {len(page.visible)} characters")
+                hint = f". {text}. If a person confirms it, add it to pinned_documents with SHA-256 {result.sha256}"
+            elif len(page.visible) < EMPTY_PAGE_CHARS and any(
+                    name in source for name in CAPTCHA_RESOURCES for source in page.resources):
+                return settle(WAF_GATED, "a CAPTCHA with almost nothing else on the page, HTTP 200")
+            elif named_out_of_sight(page, result.references, target.host, override):
+                hint, cause = ". The words are there, but in hidden text, a label or the title", "hidden_words"
+            elif len(page.visible) < EMPTY_PAGE_CHARS:
+                hint, cause = f". Only {len(page.visible)} characters of text arrived without JavaScript", "app_shell"
+                if page.title:
+                    hint += ". A url_overrides entry can ask for words the page does send"
+            return settle(CONTENT_MISMATCH, "; ".join(missing) + hint, cause)
         note = " (judged on the first part of a long document)" if response.partial else ""
         return settle(OK, "host policy, subject and jurisdiction confirmed" + note)
 
@@ -1848,20 +3074,27 @@ def check_live(checker, links, workers, progress=lambda result: None):
 
 # --- Reporting ----------------------------------------------------------------
 
-def policy_warnings(policy, links, results, only):
-    """Entries that no longer do anything. A stale exception is a standing risk."""
-    if only:
-        return []
-    used = set()
-    for url in links:
-        with contextlib.suppress(CheckError):
-            used.add(canonical_host(vet_url(url).host))
+def policy_warnings(policy, links, results, partial):
+    """What a person should look at although nothing failed. A stale exception is a standing risk."""
+    warnings = []
     for result in results:
-        if result.final_url:
-            used.add(canonical_host(urlsplit(result.final_url).hostname or ""))
-    warnings = [f"official_hosts: {host} is not used by the data file" for host in policy.official if host not in used]
+        for hop in result.redirects[:-1] if result.outcome == OK else ():
+            if policy.host_problem(link_host(hop), result.references):
+                warnings.append(f"{result.url} passes, but visitors are sent through {link_host(hop)}, which is not a listed host")
+        warnings += [f"{result.url}: {note}" for note in result.notes]
+    if partial:
+        return warnings
+    for name, section, key in (("waf_gated_urls", policy.waf, "declared_on"),
+                               ("confirmed_urls", policy.confirmed, "confirmed_on")):
+        warnings += [f"{name}: {url} is dated {entry[key]}, which is in the future or more than {CONFIRMATION_DAYS} "
+                     "days ago, so it no longer counts. Open the link again"
+                     for url, entry in section.items() if not is_fresh(entry[key])]
+    warnings += [f"official_hosts: no government page was seen giving the name {host}. Follow the link from the "
+                 "agency's page, then set confirmed to true" for host, entry in policy.official.items() if not entry["confirmed"]]
+    used = {canonical_host(link_host(url)) for url in (*links, *(r.final_url or "" for r in results))}
+    warnings += [f"official_hosts: {host} is not used by the data file" for host in policy.official if host not in used]
     for name, section in (("waf_gated_urls", policy.waf), ("url_overrides", policy.overrides),
-                          ("pinned_documents", policy.documents)):
+                          ("pinned_documents", policy.documents), ("confirmed_urls", policy.confirmed)):
         warnings += [f"{name}: {url} is not in the data file" for url in section if url not in links]
     for result in results:
         if result.waf_declared and result.outcome == OK and result.status:
@@ -1869,16 +3102,24 @@ def policy_warnings(policy, links, results, only):
     return warnings
 
 
-def is_inconclusive(results):
-    """True when most official links went unverified for reasons nobody has declared."""
-    official = [r for r in results if not r.publisher]
-    unverified = [r for r in official if r.outcome == NETWORK_ERROR or r.needs_declaration]
-    return bool(official) and len(unverified) * 2 > len(official)
+def changes_since(previous, results):
+    """What is different from an earlier report, so a red run points at something new."""
+    before = {row["url"]: row for row in previous.get("results", [])}
+    for result in results:
+        old = before.get(result.url, {})
+        if result.outcome != OK:
+            if old.get("outcome") != result.outcome:
+                yield f"{result.outcome}: {result.url} (before: {old.get('outcome', 'not in that report')})"
+        elif old.get("outcome") == OK and old.get("title") != result.title and not is_government(link_host(result.url)):
+            yield f"title changed: {result.url} says {result.title!r} (before: {old.get('title')!r})"
 
 
-def build_report(*, mode, transport, data_path, results, problems, warnings, strict, only, seconds):
+def build_report(*, mode, transport, data_path, results, problems, warnings, strict, only, seconds, previous=None):
     failing = [r for r in results if r.fails(strict)]
-    inconclusive = mode == "live" and is_inconclusive(results)
+    official = [r for r in results if not r.publisher]
+    unverified = sum(r.unverified for r in official)
+    # More than a fifth unverified is not a green run, whatever the rest says.
+    inconclusive = mode == "live" and unverified * 5 > len(official)
     exit_code = 1 if failing or problems else 3 if inconclusive else 0
     return {
         "checker_version": VERSION,
@@ -1897,6 +3138,9 @@ def build_report(*, mode, transport, data_path, results, problems, warnings, str
         "links": len(results),
         "references": sum(len(r.references) for r in results),
         "failing": len(failing),
+        "official_links": {"checked": len(official), "confirmed": sum(r.outcome == OK for r in official),
+                           "covered_by_a_dated_entry": sum(r.covered for r in official), "not_confirmed": unverified},
+        "new_since_previous": None if previous is None else list(changes_since(previous, results)),
         "totals": {outcome: sum(r.outcome == outcome for r in results) for outcome in OUTCOMES},
         "needs_waf_declaration": [r.url for r in results if r.needs_declaration],
         "data_problems": problems,
@@ -1924,14 +3168,23 @@ def render_markdown(report):
         lines += ["Offline policy check. No link was contacted, so this says nothing about page content.", ""]
     else:
         lines += [f"Transport: {markdown_safe(report['transport'], 400)}.", ""]
-    verdict = {0: "passed", 1: "FAILED", 3: "INCONCLUSIVE: most official links could not be verified"}
+    official = report["official_links"]
+    verdict = {0: "No failures" if official["not_confirmed"] else "passed", 1: "FAILED",
+               3: "INCONCLUSIVE: too many official links could not be verified"}
     lines += [
-        f"Result: **{verdict[report['exit_code']]}**. {report['links']} unique links from "
+        f"Result: **{verdict[report['exit_code']]}**. " + (
+            f"{official['confirmed']} of {official['checked']} official links confirmed, "
+            f"{official['covered_by_a_dated_entry']} covered by a dated entry, {official['not_confirmed']} not confirmed. "
+            if report["content_verified"] else "")
+        + f"{report['links']} unique links from "
         f"{report['references']} fields, {report['failing']} failing, {report['seconds']} seconds, "
         f"{report['started_utc']}.",
         "", "| Outcome | Links |", "| --- | ---: |",
         *(f"| {outcome} | {count} |" for outcome, count in report["totals"].items()), "",
     ]
+    if report["new_since_previous"] is not None:
+        lines += ["## New since the last run", "",
+                  *(f"- {markdown_safe(c, 300)}" for c in report["new_since_previous"] or ["Nothing changed."]), ""]
     if report["data_problems"]:
         lines += ["## Data file problems", "", *(f"- {markdown_safe(p, 300)}" for p in report["data_problems"]), ""]
     failing = [r for r in report["results"] if r["fails"]]
@@ -1948,6 +3201,9 @@ def render_markdown(report):
             cells = (row["outcome"], used, row["url"], moved, row["detail"], row["title"])
             lines.append("| " + " | ".join(markdown_safe(c, 300) for c in cells) + " |")
         lines.append("")
+        if rows is failing:
+            lines += ["What to do, in `data/jurisdictions_51.json`:", "",
+                      *(f"- {markdown_safe(o)}: {ADVICE[o]}" for o in OUTCOMES if o in ADVICE and any(r["outcome"] == o for r in rows)), ""]
     if report["needs_waf_declaration"]:
         lines += [
             "## Undeclared firewall refusals", "",
@@ -1956,7 +3212,7 @@ def render_markdown(report):
             *(f"- {markdown_safe(url, 300)}" for url in report["needs_waf_declaration"]), "",
         ]
     if report["policy_warnings"]:
-        lines += ["## Policy housekeeping", "", *(f"- {markdown_safe(w, 300)}" for w in report["policy_warnings"]), ""]
+        lines += ["## Look at these", "", *(f"- {markdown_safe(w, 300)}" for w in report["policy_warnings"]), ""]
     return "\n".join(lines)
 
 
@@ -1975,6 +3231,11 @@ def parse_arguments(argv):
                         help="check host policy and data shape without any network access")
     parser.add_argument("--only", action="append", default=[], metavar="STATE",
                         help="limit to these jurisdictions, for example NC or NC,TN")
+    parser.add_argument("--changed-from", type=Path, metavar="PATH",
+                        help="check only links that this older data file does not have, or uses for something else")
+    parser.add_argument("--changed-policy-from", type=Path, metavar="PATH",
+                        help="with --changed-from: also check links whose entry differs from this older policy file")
+    parser.add_argument("--previous", type=Path, metavar="PATH", help="an earlier --json report, to list what is new")
     parser.add_argument("--strict", action="store_true", help="fail on every outcome except ok")
     parser.add_argument("--json", metavar="PATH", help="write the full report as JSON ('-' for stdout)")
     parser.add_argument("--summary", metavar="PATH", help="write a Markdown summary ('-' for stdout)")
@@ -1982,6 +3243,8 @@ def parse_arguments(argv):
     parser.add_argument("--timeout", type=float, default=15.0, help="seconds allowed for one request")
     parser.add_argument("--budget", type=float, default=240.0, help="seconds after which no new link is started")
     args = parser.parse_args(argv)
+    if args.changed_policy_from and not args.changed_from:
+        parser.error("--changed-policy-from needs --changed-from")
     args.only = frozenset(s.strip().upper() for value in args.only for s in value.split(",") if s.strip())
     unknown = args.only - set(STATE_NAMES)
     if unknown:
@@ -2000,7 +3263,9 @@ def main(argv=None, transport=None):
     log = sys.stderr if "-" in (args.json, args.summary) else sys.stdout
     try:
         policy = Policy.load(args.policy)
-        links, problems = collect_links(load_json(args.data), args.only)
+        everything, problems = collect_links(load_json(args.data), args.only)
+        links = links_to_check(everything, args)
+        previous = load_json(args.previous) if args.previous else None
         if args.offline_policy_check:
             mode, transport = "offline", None
             results = check_offline(policy, links)
@@ -2016,8 +3281,8 @@ def main(argv=None, transport=None):
         return 2
     report = build_report(
         mode=mode, transport=transport, data_path=args.data, results=results, problems=problems,
-        warnings=policy_warnings(policy, links, results, args.only), strict=args.strict, only=args.only,
-        seconds=time.monotonic() - started,
+        warnings=policy_warnings(policy, links, results, args.only or links is not everything), strict=args.strict,
+        only=args.only, seconds=time.monotonic() - started, previous=previous,
     )
     for problem in problems:
         print(f"DATA {console_safe(problem)}", file=log)
@@ -2033,7 +3298,7 @@ def main(argv=None, transport=None):
     totals = ", ".join(f"{count} {outcome}" for outcome, count in report["totals"].items() if count)
     print(f"{mode}: {report['links']} links, {report['failing']} failing ({totals or 'none'})", file=log)
     if report["inconclusive"]:
-        print("INCONCLUSIVE: most official links could not be verified in this run", file=log)
+        print("INCONCLUSIVE: too many official links could not be verified in this run", file=log)
     if args.json:
         write_output(args.json, json.dumps(report, indent=2, ensure_ascii=False))
     if args.summary:

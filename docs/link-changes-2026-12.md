@@ -9,7 +9,7 @@
 | The page moved | 40 |
 | A more specific page or a government host | 19 |
 
-Evidence came from official pages in a search index. The live check in `scripts/check_links.py` is what confirms that a page still answers with the right content.
+Evidence came from official pages in a search index. The live check in `scripts/check_links.py` is what confirms that a page still answers with the right content. It has not run on these links yet.
 
 ## Hijacked domain
 

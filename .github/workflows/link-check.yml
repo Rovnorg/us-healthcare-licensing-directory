@@ -1,7 +1,7 @@
 name: link-check
 
-# An old nurse aide registry domain answered HTTP 200 while serving unrelated
-# content. So links are checked by what the page says, not by status code alone.
+# A search index shows gambling pages under an old nurse aide registry domain. So
+# links are checked by what the page says, not by status code alone.
 
 on:
   schedule:
@@ -80,19 +80,41 @@ jobs:
     needs: unit-tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # to download the report of the last run
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # the merge commit and the base it merges into
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - name: Check every link
+      - name: Get the report of the last weekly run
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last="$(gh run list --workflow link-check.yml --event schedule --status completed --limit 1 --json databaseId --jq '.[0].databaseId')" || last=""
+          if [ -n "$last" ]; then
+            gh run download "$last" --name link-report --dir "$RUNNER_TEMP/last" || echo "No earlier report to compare with."
+          fi
+      - name: Check the links
         env:
           ONLY: ${{ inputs.only }}
           STRICT: ${{ inputs.strict }}
         run: |
           args=(--json link-report.json --summary link-report.md)
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            # Only what this pull request changes. Links in other rows are not its author's to fix.
+            # When the base branch has no readable file, the checker says so and checks every link.
+            git show HEAD^1:data/jurisdictions_51.json > "$RUNNER_TEMP/base-data.json" || true
+            git show HEAD^1:scripts/link_policy.json > "$RUNNER_TEMP/base-policy.json" || true
+            args+=(--changed-from "$RUNNER_TEMP/base-data.json" --changed-policy-from "$RUNNER_TEMP/base-policy.json")
+          elif [ -f "$RUNNER_TEMP/last/link-report.json" ]; then
+            args+=(--previous "$RUNNER_TEMP/last/link-report.json")
+          fi
           if [ -n "$ONLY" ]; then args+=("--only=$ONLY"); fi
           if [ "$STRICT" = "true" ]; then args+=(--strict); fi
           python scripts/check_links.py "${args[@]}"

@@ -2,25 +2,31 @@
 """Validate the data file against schema.json and the rules a schema cannot express.
 
 Usage: python scripts/validate.py [--data PATH]
-Standard library only. Exit 0 when valid, 1 when not.
+A link may say live_confirmed or waf_gated only when data/link-check.json, the --json report of a live run of
+check_links.py, says the same. Standard library only. Exit 0 when valid, 1 when not.
 """
 from __future__ import annotations
 
 import argparse
-import json
+import datetime
 import re
 import sys
 from pathlib import Path
 
+from check_links import STATE_NAMES, ConfigError, load_json
+
 ROOT = Path(__file__).resolve().parent.parent
-STATES = set(
-    "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR "
-    "PA RI SC SD TN TX UT VT VA WA WV WI WY".split()
-)
+STATES = set(STATE_NAMES)
+LIVE_REPORT = ROOT / "data" / "link-check.json"
+LIVE_OUTCOMES = {"live_confirmed": "ok", "waf_gated": "waf_gated"}
+READ = {"one_reader", "two_readers"}
+NOT_LIVE_YET = re.compile(r"in process|not be live until|live date of|no compact licenses are issued")
+# Any repository of ours that is not public, or a ticket number.
+PRIVATE_REFERENCE = re.compile(r"\bRovnorg/(?!(?:us-healthcare-licensing-directory|healthcare-ops-mcp)\b)|(?<!\w)#\d{3,}\b", re.I)
 RULE_FIELDS = ("cycle_months", "required_hours", "ce_broker_mandated", "estimated_fee_usd")
 SUPPORTED = {
     "$schema", "$id", "$defs", "$ref", "title", "description", "type", "enum", "pattern", "minLength", "minimum",
-    "minItems", "maxItems", "items", "required", "properties", "additionalProperties",
+    "maximum", "minItems", "maxItems", "items", "required", "properties", "additionalProperties",
 }
 TYPES = {
     "object": lambda v: isinstance(v, dict),
@@ -55,6 +61,8 @@ def check_schema(value, schema, root, path="$"):
             yield f"{path}: too short"
     if TYPES["number"](value) and value < schema.get("minimum", value):
         yield f"{path}: {value} is below {schema['minimum']}"
+    if TYPES["number"](value) and value > schema.get("maximum", value):
+        yield f"{path}: {value} is above {schema['maximum']}"
     if isinstance(value, list):
         if not schema.get("minItems", 0) <= len(value) <= schema.get("maxItems", len(value)):
             yield f"{path}: has {len(value)} items"
@@ -83,9 +91,50 @@ def strings(value):
         yield value
 
 
-def check_rules(data):
+def check_dates(value, path="$"):
+    """Yield dates that do not exist or have not come yet. One day ahead allows for time zones."""
+    if isinstance(value, (dict, list)):
+        for key, item in value.items() if isinstance(value, dict) else enumerate(value):
+            if str(key).endswith("_utc") or key == "reviewed_on":
+                try:
+                    day = datetime.datetime.strptime(item, "%Y-%m-%d" + "T%H:%M:%SZ" * str(key).endswith("_utc"))
+                except ValueError:
+                    yield f"{path}.{key}: {item!r} is not a real date"
+                    continue
+                if day > datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(days=1):
+                    yield f"{path}.{key}: {item} is in the future"
+            else:
+                yield from check_dates(item, f"{path}.{key}")
+
+
+def check_renewal_rule(where, rule):
+    hours, status, basis = rule["required_hours"], rule["field_status"], rule["ce_basis"]
+    if basis == "fixed_hours" and not (hours and rule["ce_period_months"]):
+        yield f"{where}: fixed_hours needs required_hours above 0 and ce_period_months"
+    if basis == "no_general_requirement" and hours:
+        yield f"{where}: no_general_requirement cannot ask for {hours} hours"
+    if basis == "unverified" and status["required_hours"] != "unverified":
+        yield f"{where}: required_hours has a reader but ce_basis is unverified"
+    if hours == 0 and status["required_hours"] == "unverified":
+        yield f"{where}: 0 hours needs a reader. Use null when nobody could settle it"
+    if not rule["source_url"] and not READ.isdisjoint(status.values()):
+        yield f"{where}: a field has a reader but source_url is null"
+    for field in ("cycle_months", "ce_broker_mandated", "estimated_fee_usd"):
+        if rule[field] is None and status[field] != "unverified":
+            yield f"{where}: {field} is null but its status is {status[field]}"
+    if any(rule[f] is None for f in RULE_FIELDS) and not rule["provenance_note"]:
+        yield f"{where}: a null value needs a note"
+
+
+def check_rules(data, live_report=None):
     """Facts that must agree with each other."""
     rows = data["jurisdictions"]
+    live = {}
+    if live_report and live_report["mode"] == "live":
+        live = {result["url"]: result["outcome"] for result in live_report["results"]}
+    if not live and "not opened live" not in data["review_method"]:
+        yield "review_method must say that pages were not opened live: there is no live report"
+    yield from check_dates(data)
     codes = [row["state_abbr"] for row in rows]
     for code in sorted({c for c in codes if codes.count(c) > 1}):
         yield f"{code}: listed more than once"
@@ -97,45 +146,57 @@ def check_rules(data):
         yield "dedicated_cna_urls_count does not match the rows"
     for row in rows:
         code, boards, compacts = row["state_abbr"], row["boards"], row["compacts"]
+        name = STATE_NAMES.get(code, "")
+        if (row["state_name"], row["slug"]) != (name, name.lower().replace(" ", "-")):
+            yield f"{code}: state_name or slug belongs to another state"
+        for field, review in boards["link_review"].items():
+            wanted = LIVE_OUTCOMES.get(review["status"])
+            if wanted and live.get(boards[field]) != wanted:
+                yield f"{code}: {field} says {review['status']} but no live report shows it"
         if boards["cna_portal_dedicated"] and boards["cna_registry_url"] == boards["nursing_bon_url"]:
             yield f"{code}: a dedicated nurse aide link cannot be the nursing board home page"
         if compacts["nlc"] != (compacts["nlc_status"] == "NLC Compact"):
             yield f"{code}: nlc and nlc_status disagree"
         if compacts["imlc"] != compacts["imlc_status"].startswith("member_"):
             yield f"{code}: imlc and imlc_status disagree"
+        waiting = bool(NOT_LIVE_YET.search(compacts["imlc_note"] or ""))
+        if waiting != (compacts["imlc_status"] == "enacted_implementation_in_process"):
+            yield f"{code}: imlc_status and imlc_note disagree on whether the compact is live"
         if compacts["pt_compact"] != (compacts["pt_compact_status"] == "issuing"):
             yield f"{code}: pt_compact and pt_compact_status disagree"
         for role, rule in row["renewal_rules"].items():
-            where = f"{code} {role}"
-            if rule["ce_basis"] == "fixed_hours" and rule["required_hours"] is None:
-                yield f"{where}: fixed_hours needs required_hours"
-            for field in ("cycle_months", "ce_broker_mandated", "estimated_fee_usd"):
-                if rule[field] is None and rule["field_status"][field] != "unverified":
-                    yield f"{where}: {field} is null but its status is {rule['field_status'][field]}"
-            if any(rule[f] is None for f in RULE_FIELDS) and not rule["provenance_note"]:
-                yield f"{where}: a null value needs a note"
+            yield from check_renewal_rule(f"{code} {role}", rule)
+        if row["np_review_status"] in READ and not row["np_source_url"]:
+            yield f"{code}: np_review_status has a reader but np_source_url is null"
+        listed = [(check["kind"], check["citation"]) for check in row["prestart_checks"]]
+        if len(set(listed)) != len(listed):
+            yield f"{code}: a pre-start check is listed twice"
         for check in row["prestart_checks"]:
             if check["confidence"] == "official_text_seen" and not check["official_url"]:
                 yield f"{code}: {check['citation']} claims official text but has no official_url"
     for text in strings(data):
         if re.search("[\u2013\u2014]", text):
             yield f"em or en dash in: {text[:80]!r}"
-        if re.search(r"\bRovnorg/rovn\b(?!-)|(?<!\w)#\d{3,}\b", text):
+        if PRIVATE_REFERENCE.search(text):
             yield f"private reference in: {text[:80]!r}"
 
 
-def validate(data, schema):
+def validate(data, schema, live_report=None):
     problems = list(check_schema(data, schema, schema))
-    return problems or list(check_rules(data))
+    return problems or list(check_rules(data, live_report))
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Validate the licensing directory data file.")
     parser.add_argument("--data", type=Path, default=ROOT / "data" / "jurisdictions_51.json")
     args = parser.parse_args(argv)
-    data = json.loads(args.data.read_text(encoding="utf-8"))
-    schema = json.loads((ROOT / "schema.json").read_text(encoding="utf-8"))
-    problems = validate(data, schema)
+    try:
+        data = load_json(args.data)
+        live_report = load_json(LIVE_REPORT) if LIVE_REPORT.exists() else None
+    except ConfigError as exc:
+        print(f"INVALID: {exc}")
+        return 1
+    problems = validate(data, load_json(ROOT / "schema.json"), live_report)
     if problems:
         print(f"INVALID: {len(problems)} problem(s)")
         for problem in problems[:100]:
