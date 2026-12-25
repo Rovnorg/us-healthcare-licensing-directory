@@ -240,11 +240,21 @@ PARKED_PHRASES = (
     "hugedomains", "sedo domain", "account suspended", "account has been suspended",
     "this site has been suspended", "this domain name is available", "this domain is available",
     "domain name may be available", "domain may be available",
+    "sponsored listings", "page is parked", "site is parked",
 )
 # A board may warn that a look-alike name is for sale. A sale page speaks of "this domain".
+# A mobile testing site can be parked somewhere too.
 PARKED = frozenset(PARKED_PHRASES)
-PARKED_MASKS = tuple(f"{word} domain{name}" for word in ("that", "another", "look-alike", "lookalike", "fake", "former")
-                     for name in ("", " name"))
+PARKED_MASKS = (
+    *(f"{word} domain{name}" for word in ("that", "another", "look-alike", "lookalike", "fake", "former")
+      for name in ("", " name")),
+    *(f"{word} site is parked" for word in ("mobile", "test", "testing", "clinic")),
+)
+# What a sale page says right after its own name. Only the name makes these words a proof,
+# because a board may also sell a license list.
+SALE_OFFERS = ("is for sale", "may be for sale", "is available for purchase")
+# What stands before the name when something else is for sale: "the list on <name>", or the look-alike my-<name>.
+OTHER_SALE = re.compile(r"(?:\b(?:from|on|at|by|via|through) \S*|[\w-])$")
 GAMBLING_PHRASES = (
     "online casino", "online casinos", "casino online", "live casino", "casino bonus", "crypto casino",
     "no deposit bonus", "free spins", "slot online", "online slots", "slot gacor", "situs slot",
@@ -343,6 +353,8 @@ PARKING_HOSTS = (
     "sedoparking.com", "parkingcrew.net", "bodis.com", "parklogic.com", "above.com", "afternic.com",
     "hugedomains.com", "dan.com", "sedo.com", "domainmarket.com", "parking.godaddy.com",
 )
+# Parking scripts on hosts that serve normal pages too, so the path has to match.
+PARKING_PATHS = ("google.com/adsense/domains/", "wsimg.com/parking-lander/")
 
 SOFT_404_HEADLINES = re.compile(
     r"^\W*404\W*$|^\W*404\b\W*(?:error|not found|page|file)|\berror\W{0,3}404\b|\b404 (?:error|not found)\b"
@@ -2116,6 +2128,23 @@ def host_matches(host, suffixes):
     return any(host == s or host.endswith("." + s) for s in suffixes)
 
 
+def find_own_name_for_sale(page, final_host):
+    """The words that offer the page's own host name, or None. A subdomain is sold with the name it
+    belongs to, so for a.b.org the page is searched for a.b.org and for b.org."""
+    labels = canonical_host(final_host).split(".")
+    names = [".".join(labels[at:]) for at in range(len(labels) - 1)]
+    for phrase in (f"{name} {offer}" for name in names for offer in SALE_OFFERS):
+        for form in dict.fromkeys((*page.headline.forms, *page.visible.forms, *page.hidden.forms)):
+            at = form.find(phrase)
+            while at >= 0:
+                check_time(page.end)
+                end = at + len(phrase)
+                if not (OTHER_SALE.search(form[max(0, at - 80) : at]) or re.match(r"\w", form[end : end + 1])):
+                    return phrase
+                at = form.find(phrase, end)
+    return next((f"buy {name}" for name in names if page.headline.count(f"buy {name}", limit=1)), None)
+
+
 def find_reject_signal(page, final_host=""):
     """(why, cause) when the page looks parked, for sale or injected with spam, or None.
 
@@ -2127,6 +2156,12 @@ def find_reject_signal(page, final_host=""):
     for source_host in {link_host(source, page.base) for source in set(page.resources)}:
         if host_matches(source_host, PARKING_HOSTS):
             return f"the page loads a domain parking service ({source_host})", ""
+    for path in PARKING_PATHS:
+        if any(path in source for source in page.resources):
+            return f"the page loads a domain parking service ({path})", ""
+    offer = find_own_name_for_sale(page, final_host)
+    if offer:
+        return f"parked or for sale: the page says {offer!r}", ""
     short = len(page.visible) < SHORT_PAGE_CHARS
     official = is_government(final_host)
 

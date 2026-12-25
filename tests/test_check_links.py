@@ -197,6 +197,76 @@ class OutcomeTests(unittest.TestCase):
             with self.subTest(body=body[:60]):
                 self.assertOutcome(judge(body), cl.HIJACKED, fails=True)
 
+    def test_sale_and_parking_pages_on_a_listed_host(self):
+        """The page names the state and the subject, and the host is in official_hosts."""
+        hosts = (
+            ("https://www.ncbon.com/", "NC", "boards.nursing_bon_url", "ncbon.com",
+             "North Carolina nursing, nurse aide registry, nurse license."),
+            ("https://credentia.com/test-takers/sc/", "SC", "boards.cna_registry_url", "credentia.com",
+             "South Carolina nurse aide registry. Verify a nurse aide."),
+            # The name on sale is the registered one, not the subdomain.
+            ("https://azbn.boardsofnursing.org/", "AZ", "boards.cna_registry_url", "boardsofnursing.org",
+             "Arizona nurse aide registry. Verify a nurse aide."),
+        )
+        bodies = {
+            "is for sale": "<h1>{name} is for sale</h1>",
+            "may be for sale": "<h1>{name} may be for sale</h1>",
+            "the domain": "<h1>The domain {name} is for sale</h1>",
+            "the domain name": "<h1>The domain name {name} is for sale</h1>",
+            "available for purchase": "<h1>{name} is available for purchase</h1>",
+            "in the text of a long page": FILLER + "<p>Good news: <b>www.{name}</b> is for sale.</p>",
+            "in hidden text": FILLER + "<p hidden>{name} may be for sale</p>",
+            "buy": "<h1>Buy {name}</h1>",
+            "page is parked": "<h1>This page is parked</h1>",
+            "site is parked": "<h1>This site is parked</h1>",
+            "sponsored listings": "<h2>Related Searches</h2><p>The Sponsored Listings displayed above are served automatically by a "
+                                  "third party.</p>",
+            "AdSense for domains": '<script src="https://www.google.com/adsense/domains/caf.js"></script>',
+            "GoDaddy parking": '<script src="https://img1.wsimg.com/parking-lander/static/js/main.js"></script>',
+        }
+        for url, state, field, name, subject in hosts:
+            for label, body in bodies.items():
+                with self.subTest(host=name, wording=label):
+                    web = FakeWeb({url: http_response(page(name, body.format(name=name) + f"<p>{subject}</p>"))})
+                    self.assertOutcome(run(web, url, [cl.Reference(state, field)]), cl.HIJACKED, fails=True)
+
+    def test_ordinary_sentences_about_sales_and_parking_pass(self):
+        url = "https://www.ncbon.com/"
+        for body in (
+            "<p>The licence list is for sale. Write to the board for a copy.</p>",
+            "<h1>The license list is for sale</h1>",
+            "<h1>Buy a license list</h1><p>The list of nurses may be for sale at the front desk.</p>",
+            "<p>The exam handbook is available for purchase.</p>",
+            "<p>The license list from ncbon.com is for sale.</p>",
+            "<p>A list of licensees on www.ncbon.com is available for purchase.</p>",
+            "<p>The handbook at https://www.ncbon.com is available for purchase.</p>",
+            "<p>Be careful. The look-alike name my-ncbon.com may be for sale, and ncbon.com.example.net is for sale.</p>",
+            "<h1>Buy a wall certificate at ncbon.com</h1>",
+            "<p>The practice next door is for sale. Visitors to ncbon.com can ask for a transfer form.</p>",
+            "<p>Our mobile testing site is parked behind the library. The mobile site is parked there until noon.</p>",
+            "<p>Parking for visitors is on Lake Boone Trail. Sponsored continuing education listings are below.</p>",
+            "".join(f'<script src="https://{source}"></script>' for source in (
+                "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js", "www.google.com/adsense/search/ads.js",
+                "img1.wsimg.com/blobby/go/site/script.js")),
+        ):
+            for filler in ("", FILLER):
+                with self.subTest(body=body, long=bool(filler)):
+                    markup = page("North Carolina Board of Nursing", "<p>North Carolina nursing licenses.</p>" + filler + body)
+                    self.assertOutcome(run(FakeWeb({url: http_response(markup)}), url, BON), cl.OK, fails=False)
+
+    def test_a_list_sold_at_a_listed_host_is_not_a_domain_sale(self):
+        """Holds for every host in official_hosts, including the ones that are subdomains."""
+        for host in make_policy().official:
+            shop = "shop." + host.split(".", 1)[1] if host.count(".") > 1 else "shop." + host
+            for text in (f"The list on {host} is available for purchase.", f"The list from www.{host} is for sale.",
+                         f"The handbook at https://{shop} is available for purchase.", "The license list is for sale."):
+                for body in (f"<h1>{text}</h1>", f"<p>{text}</p>", f"<p hidden>{text}</p>"):
+                    with self.subTest(host=host, body=body):
+                        self.assertIsNone(cl.find_reject_signal(cl.Page(page("Board", body)), "www." + host))
+
+    def test_a_page_judged_without_a_host_is_not_for_sale(self):
+        self.assertIsNone(cl.find_reject_signal(cl.Page(page("Lists", "<h1>Buy a list</h1><p>The license list is for sale.</p>"))))
+
     def test_gambling_pages_that_keep_the_state_and_the_subject(self):
         texts = {
             "Indonesian": "SLOT88 Toto Macau RTP Live, link alternatif, daftar akun gacor",

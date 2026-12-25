@@ -100,7 +100,7 @@ The December 2026 review read official text through a search index. It is not le
 - **`cna_portal_dedicated` includes general license searches.** It is true when the link leads to a lookup that covers nurse aides, even if it also covers other professions.
 - **`nlc` is true only where multistate practice is live.** Massachusetts has enacted the Nurse Licensure Compact but has not implemented it, so it is false there.
 - **`imlc` is true only where the board issues compact licenses today.** `imlc_status` separates full members, states that issue but cannot be a State of Principal License, and states still implementing. `imlc_note` gives the evidence for Arkansas, where the sources disagree.
-- **`pt_compact` is false for Florida although a statute enacts it.** Section 486.112 is on the books, but the Florida Board of Physical Therapy says the state was found ineligible for membership.
+- **`pt_compact` is false for Florida although a statute enacts it.** Section 486.112 is on the books, but the Florida Board of Physical Therapy says the state was found ineligible for membership. Minnesota is the same: Minn. Stat. 148.699 enacts the compact, but the commission lists the state as a non-member.
 - **Nursys is not the compact.** `nursys_participating` says the board shares license data with Nursys.
 - **A nurse aide registry is usually not run by the nursing board.** `nurse_aide_registry.agency` names who runs it.
 - **North Carolina keeps three separate records.** Nurse Aide I sits with the state health department. Nurse Aide II and RN or LPN licenses sit with the Board of Nursing. See `nurse_aide_registry.related_lookups`.

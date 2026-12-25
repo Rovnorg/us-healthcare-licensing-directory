@@ -21,6 +21,8 @@ on:
       - "data/**"
       - "scripts/**"
       - "tests/**"
+      - "README.md"
+      - "schema.json"
       - ".github/workflows/link-check.yml"
 
 permissions:

@@ -334,7 +334,7 @@
               "type": "boolean"
             },
             "pt_compact_status": {
-              "description": "not_member includes Florida. Section 486.112 of its statutes enacts the compact, but the compact's executive board found the state ineligible, so no privileges are issued there (Florida Board of Physical Therapy notice of May 20, 2024).",
+              "description": "not_member includes Florida. Section 486.112 of its statutes enacts the compact, but the compact's executive board found the state ineligible, so no privileges are issued there (Florida Board of Physical Therapy notice of May 20, 2024). Minnesota is the same: Minn. Stat. 148.699 enacts the compact, but the commission lists the state as a non-member.",
               "type": "string",
               "enum": [
                 "issuing",
