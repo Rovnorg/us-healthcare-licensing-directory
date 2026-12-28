@@ -415,6 +415,7 @@ Many old values mixed the license renewal period with the continuing education p
 | Wyoming | NP | Required hours | 60 | 3 |
 | Wyoming | NP | Renewal fee, USD | 150 | 180 |
 | Wyoming | PA | License renewal, months | 36 | 12 |
+| Wyoming | PA | Renewal fee, USD | 125 | 80 |
 | Wyoming | RN | Required hours | 20 | 40 |
 | Wyoming | RN | Renewal fee, USD | 110 | not settled |
 | Wyoming | CRNA | Required hours | 60 | 3 |

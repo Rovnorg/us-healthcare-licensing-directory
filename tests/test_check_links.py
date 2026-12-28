@@ -513,10 +513,12 @@ class OutcomeTests(unittest.TestCase):
         board = cl.Reference("MD", "boards.medical_md_url")
         web[url] = http_response(page("Medical", "<p>Criminal history records check. Criminal history.</p>"))
         self.assertOutcome(run(FakeWeb(web), url, [rule, board]), cl.CONTENT_MISMATCH)
-        nc, ri = (cl.Reference(state, "prestart_checks.2.official_url", "criminal_background") for state in ("NC", "RI"))
+        mt, nc, ri = (cl.Reference(state, "prestart_checks.2.official_url", "criminal_background")
+                      for state in ("MT", "NC", "RI"))
         for elsewhere, reference, outcome in (
             ("https://www.ncdhhs.gov/x", nc, cl.CONTENT_MISMATCH),  # nothing in this name says who controls it
             ("https://www.ncleg.gov/x", nc, cl.OK),  # a legislature listed by name
+            ("https://mca.legmt.gov/x", mt, cl.OK),
             ("https://webserver.rilegislature.gov/x", ri, cl.OK),
             ("https://www.ncleg.gov/x", ri, cl.BLOCKED),
             ("https://ncleg.example.gov/x", nc, cl.CONTENT_MISMATCH),
@@ -527,13 +529,25 @@ class OutcomeTests(unittest.TestCase):
         board = cl.Reference("NC", "boards.medical_md_url")
         self.assertOutcome(run(FakeWeb(web), "https://www.ncleg.gov/x", [board]), cl.CONTENT_MISMATCH)
 
-    def test_minnesota_calls_a_background_check_a_background_study(self):
-        url = "https://www.revisor.mn.gov/statutes/cite/144.057"
-        rule = cl.Reference("MN", "prestart_checks.1.official_url", "criminal_background")
-        for text, outcome in (("Background studies on licensees. A background study is required.", cl.OK),
-                              ("A study of licensees is required. The study is public.", cl.CONTENT_MISMATCH)):
-            with self.subTest(text=text):
-                web = {url: http_response(page("Minnesota Statutes", f"<p>Minnesota. {text}</p>"))}
+    def test_the_names_that_state_laws_use_for_these_checks(self):
+        for state, url, kind, text, outcome in (
+            ("MN", "https://www.revisor.mn.gov/statutes/cite/144.057", "criminal_background",
+             "Background studies on licensees. A background study is required.", cl.OK),
+            ("MN", "https://www.revisor.mn.gov/statutes/cite/144.057", "criminal_background",
+             "A study of licensees is required. The study is public.", cl.CONTENT_MISMATCH),
+            ("MA", "https://malegislature.gov/Laws/x", "criminal_background",
+             "Criminal offender record information. The facility shall obtain criminal offender record information.", cl.OK),
+            ("MA", "https://malegislature.gov/Laws/x", "criminal_background",
+             "Offender information. The facility shall obtain record information.", cl.CONTENT_MISMATCH),
+            ("UT", "https://le.utah.gov/x", "fair_chance_hiring",
+             "Employment for Individuals with Criminal Records. A question on criminal records.", cl.OK),
+            ("UT", "https://le.utah.gov/x", "fair_chance_hiring",
+             "Employment records. A question on records of employment.", cl.CONTENT_MISMATCH),
+        ):
+            with self.subTest(state=state, text=text):
+                name = cl.STATE_NAMES[state]
+                web = {url: http_response(page(f"{name} law", f"<p>{name}. {text}</p>"))}
+                rule = cl.Reference(state, "prestart_checks.1.official_url", kind)
                 self.assertOutcome(run(FakeWeb(web), url, [rule]), outcome)
 
     def test_the_kind_beside_a_link_sets_its_subject(self):

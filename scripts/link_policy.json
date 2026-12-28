@@ -23,18 +23,6 @@
       "confirmed": false
     },
     {
-      "host": "cna365.examroom.ai",
-      "states": [
-        "DC"
-      ],
-      "reason": "Nurse aide registry lookup run by Credentia. DC Health says it contracts with Credentia for the registry, and Credentia's DC handbook gives this address. DC Health's own page was not seen naming this host.",
-      "evidence": [
-        "https://dchealth.dc.gov/service/certified-nurse-aide",
-        "https://kb-dc.credentia.com/en/article/faq-frequently-asked-questions"
-      ],
-      "confirmed": false
-    },
-    {
       "host": "credentia.com",
       "states": [
         "PA",
@@ -254,7 +242,128 @@
     }
   ],
   "waf_gated_urls": [],
-  "url_overrides": [],
+  "url_overrides": [
+    {
+      "url": "https://hcwrpub.dph.illinois.gov/search.aspx",
+      "reason": "The state's Health Care Worker Registry search form. It says health care workers, not nurse aides.",
+      "identity_any": [
+        "Illinois Department of Public Health"
+      ],
+      "terms_any": [
+        "health care workers"
+      ]
+    },
+    {
+      "url": "https://ksrevisor.gov/statutes/chapters/ch39/039_009_0070.html",
+      "reason": "K.S.A. 39-970. The section heading speaks of disqualification for employment. The page does not use a registry word often enough for the default rule.",
+      "identity_any": [
+        "39-970"
+      ],
+      "terms_any": [
+        "disqualification for employment"
+      ]
+    },
+    {
+      "url": "https://nurseaideregistry.apps.lara.state.mi.us/",
+      "reason": "The state's registry search needs JavaScript. Its title is the only text it sends. BCHS is the Bureau of Community and Health Systems.",
+      "identity_any": [
+        "BCHS"
+      ],
+      "terms_any": [
+        "Nurse Aide Public Registry"
+      ]
+    },
+    {
+      "url": "https://www.nebraska.gov/LISSearch/search.cgi?new=1&stype=I",
+      "reason": "The state license search for people. It names nurse aides once, in the list of professions it covers.",
+      "identity_any": [
+        "HHS License Search"
+      ],
+      "terms_any": [
+        "nurse aides"
+      ]
+    },
+    {
+      "url": "https://dhhs.ne.gov/Pages/Title-175.aspx",
+      "reason": "The state's index of the Title 175 chapters. The rules on background checks are in chapter 12, not on the index.",
+      "identity_any": [
+        "Title 175"
+      ],
+      "terms_any": [
+        "Health Care Facilities and Services Licensure"
+      ]
+    },
+    {
+      "url": "https://nm.tmutest.com/",
+      "reason": "The registry's own front page. It says registry, not nurse aide.",
+      "identity_any": [
+        "New Mexico"
+      ],
+      "terms_any": [
+        "Search New Mexico Registry"
+      ]
+    },
+    {
+      "url": "https://www.ncmedboard.org/",
+      "reason": "The board's home page shortens its name to NC Medical Board in the text and spells out the state only in the title.",
+      "identity_any": [
+        "NC Medical Board"
+      ],
+      "terms_any": [
+        "Licensing and Registration"
+      ]
+    },
+    {
+      "url": "https://www.ncmedboard.org/images/uploads/other_pdfs/NCMB_Fee_Schedule_10012026.pdf",
+      "reason": "The board's fee table. It does not name the state or the board.",
+      "identity_any": [
+        "Licensing, Registration and Renewal Fees"
+      ],
+      "terms_any": [
+        "MD/DO"
+      ]
+    },
+    {
+      "url": "https://www.sduap.org/verify/",
+      "reason": "The Board of Nursing's verification page. It calls nurse aides unlicensed assistive personnel.",
+      "identity_any": [
+        "South Dakota Unlicensed Assistive Personnel"
+      ],
+      "terms_any": [
+        "Registration Verification"
+      ]
+    },
+    {
+      "url": "https://le.utah.gov/xcode/Title34/Chapter52/C34-52-S301_2023050320231001.html",
+      "reason": "Utah Code 34-52-301. It speaks of expunged criminal history, not of convictions.",
+      "identity_any": [
+        "Utah Code"
+      ],
+      "terms_any": [
+        "expunged criminal"
+      ]
+    },
+    {
+      "url": "https://sos.vermont.gov/opr/find-a-professional",
+      "reason": "The state's license search for all professions. Vermont licenses nurse aides as Licensed Nursing Assistants, and the page does not list professions.",
+      "identity_any": [
+        "State of Vermont"
+      ],
+      "terms_any": [
+        "Find a Professional allows for verification"
+      ]
+    },
+    {
+      "url": "https://ohflac.wvdhhr.org/Programs/NA.html",
+      "reason": "The state's Nurse Aide Program page. It shortens the state name to WV.",
+      "identity_any": [
+        "Charleston, WV"
+      ],
+      "terms_any": [
+        "Nurse Aide Program"
+      ]
+    }
+  ],
   "pinned_documents": [],
   "confirmed_urls": []
 }

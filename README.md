@@ -71,21 +71,21 @@ Read the status before you rely on a value. These are the counts in the December
 | `one_reader` | One reader saw official text for the value. | 425 |
 | `unverified` | Nobody could settle it. Treat it as a lead, not a fact. | 368 |
 
-**Board links** carry a status in `boards.link_review`. No link has been opened live yet.
+**Board links** carry a status in `boards.link_review`. The automated check has requested every link since December 28, 2026. A pass means that the page answers and names its state and subject. No report of a run is saved in this repository, so no link carries `live_confirmed` or `waf_gated` yet.
 
 | Status | Meaning | Links |
 |---|---|---:|
 | `live_confirmed` | The live page named the state and the subject. | 0 |
 | `waf_gated` | The site refuses automated requests. Nothing was bypassed. | 0 |
-| `indexed_official` | Seen as an official page in a search index, not opened live. | 242 |
+| `indexed_official` | Seen as an official page in a search index, not opened by a reviewer. | 242 |
 | `unconfirmed` | The exact page was not seen, or it is not a lookup (Utah). | 13 |
 
 **Pre-start checks** carry `confidence`.
 
 | Status | Meaning | Checks |
 |---|---|---:|
-| `official_text_seen` | A reader saw the official text. | 145 |
-| `secondary_source_only` | Only another source was seen. Treat it as a lead. | 8 |
+| `official_text_seen` | A reader saw the official text. | 146 |
+| `secondary_source_only` | Only another source was seen. Treat it as a lead. | 7 |
 
 **Everything else has no status.** That includes compacts, `nursys_participating`, `ce_basis`, `ce_period_months`, and the agency, lookups and guidance pages in `nurse_aide_registry`. Compacts have no source link either, so confirm them with the board or the compact commission.
 
@@ -104,7 +104,7 @@ The December 2026 review read official text through a search index. It is not le
 - **Nursys is not the compact.** `nursys_participating` says the board shares license data with Nursys.
 - **A nurse aide registry is usually not run by the nursing board.** `nurse_aide_registry.agency` names who runs it.
 - **North Carolina keeps three separate records.** Nurse Aide I sits with the state health department. Nurse Aide II and RN or LPN licenses sit with the Board of Nursing. See `nurse_aide_registry.related_lookups`.
-- **Utah has no confirmed lookup.** Its nurse aide link is the state rule for the registry, not a search page.
+- **Georgia and Utah have no confirmed lookup.** Their nurse aide links are state pages, not search pages, so `cna_portal_dedicated` is false for both.
 - **A pre-start check may cover only some employers.** Read `applies_to`.
 
 ## Why links are checked by content
@@ -157,10 +157,10 @@ The live check is set to run every Monday. A pull request checks only the links 
 
 Name the state, the field and its status, and link to the commit you read, so the value can be traced:
 
-> Rōvn, US healthcare licensing directory, schema 2.0.0, exported 2026-12-25. North Carolina, `renewal_rules.RN.required_hours`, `two_readers`. https://github.com/Rovnorg/us-healthcare-licensing-directory/blob/COMMIT/data/jurisdictions_51.json
+> Rōvn, US healthcare licensing directory, schema 2.0.0, exported 2026-12-28. North Carolina, `renewal_rules.RN.required_hours`, `two_readers`. https://github.com/Rovnorg/us-healthcare-licensing-directory/blob/COMMIT/data/jurisdictions_51.json
 
 Replace `COMMIT` with the commit ID. For the rule itself, cite the official source in `source_url`, `np_source_url` or `official_url`.
 
 ## Correct something
 
-Open an issue or a pull request with the official page that shows the right value. Links must be on a government host, or on a host listed in `scripts/link_policy.json` with a government page as evidence. Five listed hosts are marked `"confirmed": false`, because no government page was seen giving their exact name. Every full report lists them until someone follows the link from the agency's page. If the repository is archived, issues and pull requests are closed.
+Open an issue or a pull request with the official page that shows the right value. Links must be on a government host, or on a host listed in `scripts/link_policy.json` with a government page as evidence. Four listed hosts are marked `"confirmed": false`, because no government page was seen giving their exact name. Every full report lists them until someone follows the link from the agency's page. If the repository is archived, issues and pull requests are closed.

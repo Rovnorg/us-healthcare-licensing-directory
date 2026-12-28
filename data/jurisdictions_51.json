@@ -6,10 +6,10 @@
     "url": "https://rovn.to"
   },
   "notice": "Informational pointers only. Not legal advice, not primary source verification of any person, and not affiliated with or endorsed by CMS, HHS, NCSBN, or any state board. Confirm the current rule and the live license status with the official authority.",
-  "review_method": "Reviewed on 2026-12-25 against text of official pages as returned by a search index. Pages were not opened live. The four fields in field_status and the nurse practitioner rules carry a status: two_readers, one_reader, or unverified. Links and pre-start checks use their own labels. Compacts, Nursys, ce_basis, ce_period_months and nurse_aide_registry carry none.",
-  "last_exported_utc": "2026-12-25T00:00:00Z",
+  "review_method": "Reviewed on 2026-12-25 against text of official pages as returned by a search index. Pages were not opened live by the reviewers. An automated check has since opened the links. It shows that a page answers and names its state and subject, not that a value is right. The four fields in field_status and the nurse practitioner rules carry a status: two_readers, one_reader, or unverified. Links and pre-start checks use their own labels. Compacts, Nursys, ce_basis, ce_period_months and nurse_aide_registry carry none.",
+  "last_exported_utc": "2026-12-28T00:00:00Z",
   "jurisdiction_count": 51,
-  "dedicated_cna_urls_count": 50,
+  "dedicated_cna_urls_count": 49,
   "jurisdictions": [
     {
       "state_abbr": "AK",
@@ -400,7 +400,7 @@
       "state_name": "Arkansas",
       "slug": "arkansas",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://healthy.arkansas.gov/boards-commissions/boards/nursing-arkansas-state-board/",
         "nursys_participating": true,
@@ -480,8 +480,8 @@
           "ce_basis": "fixed_hours",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 65,
-          "provenance_note": "AR State Board of Nursing APRN: 15 contact hours per 24 months; prescribers need 5 pharmacology hours, including two required board courses hosted on CE Broker, whose use is otherwise not mandatory. The 65 fee is the APRN renewal alone; the RN renewal is a separate 100.",
-          "source_url": "https://healthy.arkansas.gov/wp-content/uploads/APRN.Renewal.Checklist.10.2025.pdf",
+          "provenance_note": "AR State Board of Nursing APRN: 15 contact hours per 24 months. The board's rules also accept national certification or recertification in the period, or an academic nursing course. Prescribers need 5 pharmacology hours, including two required board courses hosted on CE Broker, whose use is otherwise not mandatory. The 65 fee is the APRN renewal alone, from the board's fees page; the RN renewal is a separate 100.",
+          "source_url": "https://healthy.arkansas.gov/boards-commissions/boards/nursing-arkansas-state-board/education/continuing-education/faqs/",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "one_reader",
@@ -784,7 +784,7 @@
       "state_name": "California",
       "slug": "california",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://www.rn.ca.gov/",
         "nursys_participating": true,
@@ -833,7 +833,7 @@
           "ce_broker_mandated": false,
           "estimated_fee_usd": 1151,
           "provenance_note": "Medical Board of CA: 50 approved hours per 24 months, with a one time 12 hour pain and end of life course that counts toward the 50. The fee is 1151 for licenses expiring through December 31, 2026 and 1255 from January 1, 2027 (Bus. & Prof. Code 2435), before mandatory add-ons of 25 and 30.",
-          "source_url": "https://www.mbc.ca.gov/Download/Documents/LicensingChanges2027.pdf",
+          "source_url": "https://www.mbc.ca.gov/Licensing/Physicians-and-Surgeons/Renew/Current-status/Fees.aspx",
           "field_status": {
             "cycle_months": "two_readers",
             "required_hours": "one_reader",
@@ -975,7 +975,7 @@
           "agency": "California Department of Social Services, Home Care Services Bureau",
           "applies_to": "Registered home care aides working for licensed home care organizations",
           "summary": "Applicants submit fingerprints to the Department of Justice and wait for a Social Services clearance or exemption before they are registered. Status can be checked on the registry with the aide's name and PER ID.",
-          "official_url": "https://www.ccld.dss.ca.gov/hcsregistry/About.aspx",
+          "official_url": "https://www.cdss.ca.gov/inforesources/community-care/home-care-services/resources-for-home-care-aides",
           "confidence": "official_text_seen"
         },
         {
@@ -1208,14 +1208,14 @@
       "state_name": "Connecticut",
       "slug": "connecticut",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://portal.ct.gov/dph/public-health-hearing-office/board-of-examiners-for-nursing/meeting-agendas-and-minutes",
         "nursys_participating": true,
         "cna_registry_url": "https://registry.prometric.com/publicCT",
         "cna_portal_dedicated": true,
         "medical_md_url": "https://portal.ct.gov/dph/public-health-hearing-office/connecticut-medical-examining-board/connecticut-medical-examining-board",
-        "osteopathic_do_url": "https://portal.ct.gov/dph/practitioner-licensing--investigations/physician/physician-licensure",
+        "osteopathic_do_url": "https://portal.ct.gov/dph/practitioner-licensing--investigations/physician/physician-licensure-requirements--us-trained-applicants",
         "pa_board_url": "https://portal.ct.gov/dph/practitioner-licensing--investigations/physician-assistant/physician-assistant-licensure",
         "link_review": {
           "nursing_bon_url": {
@@ -1232,7 +1232,7 @@
           },
           "osteopathic_do_url": {
             "status": "indexed_official",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           },
           "pa_board_url": {
             "status": "indexed_official",
@@ -1425,11 +1425,11 @@
       "state_name": "District of Columbia",
       "slug": "district-of-columbia",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://dchealth.dc.gov/bon",
         "nursys_participating": true,
-        "cna_registry_url": "https://cna365.examroom.ai/registry/?StateCode=DC",
+        "cna_registry_url": "https://dchealth.dc.gov/service/certified-nurse-aide",
         "cna_portal_dedicated": true,
         "medical_md_url": "https://dchealth.dc.gov/bomed",
         "osteopathic_do_url": "https://dchealth.dc.gov/bomed",
@@ -1441,7 +1441,7 @@
           },
           "cna_registry_url": {
             "status": "indexed_official",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           },
           "medical_md_url": {
             "status": "indexed_official",
@@ -1505,7 +1505,7 @@
           "ce_basis": "fixed_hours",
           "ce_broker_mandated": null,
           "estimated_fee_usd": 118,
-          "provenance_note": "DC Board of Nursing APRN: 15 hours in pharmacology and first renewal exempt; the 24 hour total was seen for RNs only. The 118 fee is the APRN part alone from the 2024 board FAQ; the 2026 notice lists 263, which appears to combine it with the separate 145 RN renewal. No DC government text names a CE Broker mandate or rules one out, so that field is left blank.",
+          "provenance_note": "DC Board of Nursing APRN: 15 hours in pharmacology and first renewal exempt; the 24 hour total for APRNs comes from the board's 2024 renewal FAQ, and the 2026 notice states it for RNs. The 118 fee is the APRN part alone from the 2024 board FAQ; the 2026 notice lists 263, which appears to combine it with the separate 145 RN renewal. No DC government text names a CE Broker mandate or rules one out, so that field is left blank.",
           "source_url": "https://dchealth.dc.gov/sites/default/files/dc/sites/doh/publication/attachments/OS-26-03-05%20%282a%29.pdf",
           "field_status": {
             "cycle_months": "one_reader",
@@ -1553,8 +1553,8 @@
           "ce_basis": "fixed_hours",
           "ce_broker_mandated": null,
           "estimated_fee_usd": null,
-          "provenance_note": "DC Board of Nursing CRNA: APRNs need 15 hours in pharmacology; the 24 hour total was seen for RNs only. The fee is left blank because no CRNA fee was found: 145 is the RN renewal, and the 2024 board FAQ lists 118 for APRN renewal. No DC government text names a CE Broker mandate or rules one out, so that field is left blank.",
-          "source_url": "https://dchealth.dc.gov/sites/default/files/dc/sites/doh/service_content/attachments/FAQ_RN_APRN%202024Renewal.pdf",
+          "provenance_note": "DC Board of Nursing CRNA: the 2026 renewal notice asks APRNs for 15 hours in pharmacology. The 24 hour total for APRNs comes from the board's 2024 renewal FAQ, while the CRNA regulation (17 DCMR chapter 57) still reads 15 contact hours, and no adopted change was found. The fee is left blank because no CRNA fee was found: 145 is the RN renewal, and the 2024 FAQ lists 118 for APRN renewal. No DC government text names a CE Broker mandate or rules one out, so that field is left blank.",
+          "source_url": "https://dchealth.dc.gov/sites/default/files/dc/sites/doh/publication/attachments/OS-26-03-05%20%282a%29.pdf",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "unverified",
@@ -1575,8 +1575,8 @@
       "np_practice_authority": "full",
       "np_cpa_statute": "D.C. Code 3-1206.01 and 3-1206.04; the collaboration section, 3-1206.03, was repealed by D.C. Law 25-191, effective July 19, 2024",
       "np_transition_to_practice_hours": null,
-      "np_transition_note": "No transition hours were found; the law defines APRN practice as independent.",
-      "np_source_url": "https://code.dccouncil.gov/us/dc/council/code/sections/3-1206.03",
+      "np_transition_note": "No transition hours were found; D.C. Code 3-1201.02 defines APRN practice as independent.",
+      "np_source_url": "https://code.dccouncil.gov/us/dc/council/code/sections/3-1206.01",
       "np_review_status": "one_reader",
       "prestart_checks": [
         {
@@ -2006,12 +2006,12 @@
       "state_name": "Georgia",
       "slug": "georgia",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://sos.ga.gov/georgia-board-nursing",
         "nursys_participating": true,
-        "cna_registry_url": "https://www.mmis.georgia.gov/portal/ResourceProxy.aspx?iCProxyTo=MS1OdXJzZUFpZGVTZWFyY2guYXNweA%3D%3D",
-        "cna_portal_dedicated": true,
+        "cna_registry_url": "https://dch.georgia.gov/divisionsoffices/hfrd",
+        "cna_portal_dedicated": false,
         "medical_md_url": "https://medicalboard.georgia.gov/",
         "osteopathic_do_url": "https://medicalboard.georgia.gov/",
         "pa_board_url": "https://medicalboard.georgia.gov/",
@@ -2022,7 +2022,7 @@
           },
           "cna_registry_url": {
             "status": "indexed_official",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           },
           "medical_md_url": {
             "status": "indexed_official",
@@ -2782,7 +2782,7 @@
       "state_name": "Illinois",
       "slug": "illinois",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://idfpr.illinois.gov/profs/nursing.html",
         "nursys_participating": true,
@@ -2981,10 +2981,10 @@
           "title": "Conviction record protections in the Human Rights Act",
           "citation": "775 ILCS 5/2-103.1",
           "agency": "Illinois Department of Human Rights",
-          "applies_to": "Employers covered by the Illinois Human Rights Act; exact coverage was not confirmed",
+          "applies_to": "Employers with one or more employees in Illinois during 20 or more calendar weeks in the current or prior calendar year, plus employment agencies and labor organizations",
           "summary": "An employer may not deny employment because of a conviction record without notice and an interactive assessment of whether the offense is substantially related to the job. The law took effect March 23, 2021.",
-          "official_url": "https://dhr.illinois.gov/conviction-record-protection-frequently-asked-questions.html",
-          "confidence": "secondary_source_only"
+          "official_url": "https://dhr.illinois.gov/about-us/idhr-faqs/know-your-rights-faqs/conviction-record-protections----faq.html",
+          "confidence": "official_text_seen"
         }
       ],
       "rovn_guide_urls": {
@@ -2999,11 +2999,11 @@
       "state_name": "Indiana",
       "slug": "indiana",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://www.in.gov/pla/professions/nursing-home/",
         "nursys_participating": true,
-        "cna_registry_url": "https://mylicense.in.gov/EVerification/Search.aspx",
+        "cna_registry_url": "https://www.in.gov/health/ltc/aide-training-and-certification/",
         "cna_portal_dedicated": true,
         "medical_md_url": "https://www.in.gov/pla/professions/physicians-home/",
         "osteopathic_do_url": "https://www.in.gov/pla/professions/physicians-home/",
@@ -3015,7 +3015,7 @@
           },
           "cna_registry_url": {
             "status": "indexed_official",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           },
           "medical_md_url": {
             "status": "indexed_official",
@@ -3035,7 +3035,7 @@
         "agency": "Indiana Department of Health, Aides Registry",
         "lookup_url": null,
         "guidance_urls": [
-          "https://www.in.gov/health/ltc/aide-training-and-certification"
+          "https://www.in.gov/health/ltc/aide-training-and-certification/"
         ],
         "related_lookups": []
       },
@@ -3096,7 +3096,7 @@
           "ce_broker_mandated": false,
           "estimated_fee_usd": 50,
           "provenance_note": "Indiana PA Committee (844 IAC 2.2): no state CE hours, but current NCCPA certification is required at renewal; no CE Broker mandate was found. The 2h opioid education requirement for controlled substances registration expired July 1, 2025.",
-          "source_url": "https://www.in.gov/pla/3710.htm",
+          "source_url": "https://www.in.gov/pla/professions/physician-assistant-home/physician-assistant-licensing-information/",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "two_readers",
@@ -3383,7 +3383,7 @@
       "state_name": "Kentucky",
       "slug": "kentucky",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://kbn.ky.gov/",
         "nursys_participating": true,
@@ -3543,8 +3543,8 @@
           "citation": "KRS 209.032; 922 KAR 5:120",
           "agency": "Kentucky Cabinet for Health and Family Services, Department for Community Based Services",
           "applies_to": "Vulnerable adult services providers, for prospective employees",
-          "summary": "A provider must query the cabinet on whether a prospective employee has a validated substantiated finding of adult abuse, neglect or exploitation. The registry holds findings made on or after July 15, 2014, and a 2026 law (HB 280, Acts Chapter 75) amended the statute and kept the provider query.",
-          "official_url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=54784",
+          "summary": "A provider must query the cabinet on whether a prospective employee has a validated substantiated finding of adult abuse, neglect or exploitation. A 2026 law (HB 280, Acts Chapter 75) kept the provider query, removed the earlier limit to findings made on or after July 15, 2014, and lets state licensing boards query. The linked regulation sets up the registry and does not show the 2026 change.",
+          "official_url": "https://apps.legislature.ky.gov/law/kar/titles/922/005/120/",
           "confidence": "official_text_seen"
         },
         {
@@ -3994,7 +3994,7 @@
       "state_name": "Maryland",
       "slug": "maryland",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://health.maryland.gov/mbon/pages/default.aspx",
         "nursys_participating": true,
@@ -4155,8 +4155,8 @@
           "agency": "Maryland Board of Nursing (registry); Office of Health Care Quality (facility oversight)",
           "applies_to": "Nursing facilities",
           "summary": "A nursing facility may not knowingly employ a person convicted of abusing or neglecting a resident, or with a State Nurse Aide Registry finding of abuse, neglect or misappropriation. The Board publishes a separate CNA-I (formerly GNA) abuse registry posting.",
-          "official_url": "https://health.maryland.gov/mbon/Documents/gna-abuse-registry.pdf",
-          "confidence": "secondary_source_only"
+          "official_url": "https://regs.maryland.gov/us/md/exec/comar/10.07.09.15",
+          "confidence": "official_text_seen"
         },
         {
           "kind": "criminal_background",
@@ -4575,7 +4575,7 @@
       "state_name": "Minnesota",
       "slug": "minnesota",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://mn.gov/boards/nursing/",
         "nursys_participating": true,
@@ -4609,7 +4609,7 @@
       },
       "nurse_aide_registry": {
         "agency": "Minnesota Department of Health (Nurse Aide Registry)",
-        "lookup_url": "https://nar.web.health.state.mn.us/",
+        "lookup_url": null,
         "guidance_urls": [
           "https://www.health.mn.gov/facilities/providers/nursingassistant/checkregistry.html"
         ],
@@ -4772,7 +4772,7 @@
       "state_name": "Missouri",
       "slug": "missouri",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://pr.mo.gov/nursing.asp",
         "nursys_participating": true,
@@ -4929,11 +4929,11 @@
         {
           "kind": "abuse_or_misconduct_registry",
           "title": "Employee Disqualification List (EDL) check",
-          "citation": "RSMo 192.2490",
+          "citation": "RSMo 192.2490 and 192.2495",
           "agency": "Missouri Department of Health and Senior Services",
           "applies_to": "Facilities licensed under chapters 197 and 198, in-home services contractors, temporary nurse staffing agencies and nursing assistant training agencies",
           "summary": "Covered entities must check the EDL before hiring, may not knowingly employ a listed person, and must check current staff against each quarterly update.",
-          "official_url": "https://health.mo.gov/safety/edl/checkrequirements.php",
+          "official_url": "https://health.mo.gov/business-professionals/employee-disqualification-list-edl",
           "confidence": "official_text_seen"
         },
         {
@@ -5156,7 +5156,7 @@
       "state_name": "Montana",
       "slug": "montana",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://boards.bsd.dli.mt.gov/nursing/",
         "nursys_participating": true,
@@ -5190,7 +5190,7 @@
       },
       "nurse_aide_registry": {
         "agency": "Montana Department of Public Health and Human Services, Office of Inspector General, Certification Bureau",
-        "lookup_url": "https://qadlicensing.hhs.mt.gov/datamart/selSearchType.do",
+        "lookup_url": null,
         "guidance_urls": [
           "https://dphhs.mt.gov/oig/Certification/cna"
         ],
@@ -5306,8 +5306,8 @@
       "np_practice_authority": "full",
       "np_cpa_statute": "Mont. Code 37-8-202; NP practice without a collaborative agreement (not confirmed in official text). Separately, PAs need a collaborative agreement until 8,000 postgraduate clinical hours (MCA 37-20-203, HB 313 of 2023)",
       "np_transition_to_practice_hours": null,
-      "np_transition_note": "No NP transition period is recorded. The current text of MCA 37-8-202 was not seen, so the full practice classification is carried over; the 8,000 hour rule applies to PAs, not NPs.",
-      "np_source_url": "https://leg.mt.gov/bills/2023/billhtml/HB0313.htm",
+      "np_transition_note": "No NP transition period is recorded. Search excerpts of the 2025 text of MCA 37-8-202 and 37-8-409 show no collaborative agreement or transition period for NPs, and a 2023 bill to add one (HB 810) died in committee. The full pages were not read, so the classification is unverified. The 8,000 hour rule applies to PAs, not NPs.",
+      "np_source_url": "https://mca.legmt.gov/bills/mca/title_0370/chapter_0080/part_0020/section_0020/0370-0080-0020-0020.html",
       "np_review_status": "unverified",
       "prestart_checks": [
         {
@@ -5746,7 +5746,7 @@
       "state_name": "Nebraska",
       "slug": "nebraska",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://dhhs.ne.gov/licensure/Pages/Nurse-Licensing.aspx",
         "nursys_participating": true,
@@ -5906,7 +5906,7 @@
           "citation": "175 Neb. Admin. Code 12-006.04A3",
           "agency": "Nebraska Department of Health and Human Services",
           "applies_to": "Skilled nursing, nursing and intermediate care facilities, for each unlicensed direct care staff member",
-          "summary": "Before employment the facility must check the Nurse Aide Registry, Adult Protective Services Central Registry, Central Register of Child Protection Cases and State Patrol Sex Offender Registry. A person with an adverse Nurse Aide Registry finding for abuse, neglect or misappropriation may not be employed.",
+          "summary": "Before employment the facility must check the Nurse Aide Registry, Adult Protective Services Central Registry, Central Register of Child Protection Cases and State Patrol Sex Offender Registry. A person with an adverse Nurse Aide Registry finding for abuse, neglect or misappropriation may not be employed. Chapter 12 was amended on May 29, 2024, and this paragraph was seen only in the 2007 text. The link is the state's index of the chapters.",
           "official_url": "https://dhhs.ne.gov/Pages/Title-175.aspx",
           "confidence": "secondary_source_only"
         },
@@ -5916,7 +5916,7 @@
           "citation": "175 Neb. Admin. Code 12-006.04A3a",
           "agency": "Nebraska Department of Health and Human Services",
           "applies_to": "Skilled nursing, nursing and intermediate care facilities, for each unlicensed direct care staff member",
-          "summary": "The facility must complete and document a pre-employment criminal background check through a governmental law enforcement agency or a private entity that maintains criminal background information. The text seen does not require fingerprints.",
+          "summary": "The facility must complete and document a pre-employment criminal background check through a governmental law enforcement agency or a private entity that maintains criminal background information. The text seen does not require fingerprints. Chapter 12 was amended on May 29, 2024, and this paragraph was seen only in the 2007 text. The link is the state's index of the chapters.",
           "official_url": "https://dhhs.ne.gov/Pages/Title-175.aspx",
           "confidence": "secondary_source_only"
         }
@@ -5933,11 +5933,11 @@
       "state_name": "New Hampshire",
       "slug": "new-hampshire",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://www.oplc.nh.gov/new-hampshire-board-nursing",
         "nursys_participating": true,
-        "cna_registry_url": "https://nhlicenses.nh.gov/Verification/",
+        "cna_registry_url": "https://www.oplc.nh.gov/license-lookup",
         "cna_portal_dedicated": true,
         "medical_md_url": "https://www.oplc.nh.gov/board-medicine",
         "osteopathic_do_url": "https://www.oplc.nh.gov/board-medicine",
@@ -5949,7 +5949,7 @@
           },
           "cna_registry_url": {
             "status": "unconfirmed",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           },
           "medical_md_url": {
             "status": "indexed_official",
@@ -6120,7 +6120,7 @@
       "state_name": "New Jersey",
       "slug": "new-jersey",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://www.njconsumeraffairs.gov/nur",
         "nursys_participating": true,
@@ -6184,8 +6184,8 @@
           "ce_basis": "fixed_hours",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 580,
-          "provenance_note": "N.J.A.C. 13:35-6.15 applies the same 100 credit rule to DOs, at least 40 in Category I, with 2 credits on sexual misconduct prevention from the cycle beginning July 1, 2025. The $580 fee comes from an August 2017 Board guide that names DOs; the current N.J.A.C. 13:35-6.13 fee table was not seen.",
-          "source_url": "https://www.njconsumeraffairs.gov/documents/licenseprocess/bme-licensing-august-2017.pdf",
+          "provenance_note": "N.J.A.C. 13:35-6.15 applies the same 100 credit rule to DOs, at least 40 in Category I, with 2 credits on sexual misconduct prevention from the cycle beginning July 1, 2025 (57 N.J.R. 924(a)). The $580 fee comes from an August 2017 Board guide that names DOs and is no longer online; the undated Board FAQ gives $290 a year. The current N.J.A.C. 13:35-6.13 fee table was not seen.",
+          "source_url": "https://www.njconsumeraffairs.gov/bme/pages/faq.aspx",
           "field_status": {
             "cycle_months": "two_readers",
             "required_hours": "one_reader",
@@ -6200,8 +6200,8 @@
           "ce_basis": "fixed_hours",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 160,
-          "provenance_note": "N.J.A.C. 13:37-5.3 and 7.8 require 30 contact hours every two years, and an APN using the joint protocol exemption in P.L. 2026, c.6 must complete 10 contact hours in pharmacology each biennial period. The $160 fee comes from older official pages, and no 2025 or 2026 fee table was seen.",
-          "source_url": "https://www.njconsumeraffairs.gov/renewals/Pages/Nurse.aspx",
+          "provenance_note": "N.J.A.C. 13:37-5.3 and 7.8 require 30 contact hours every two years plus what the national certifying agency asks for. The link is a 2017 Board notice that quotes both rules. An APN using the joint protocol exemption in P.L. 2026, c.6 must complete 10 contact hours in pharmacology each biennial period. The $160 fee comes from a Board rule adopted June 16, 2008, and no 2025 or 2026 fee table was seen.",
+          "source_url": "https://www.njconsumeraffairs.gov/Proposals/Pages/09052017-Nursing-proposl.aspx",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "one_reader",
@@ -6248,8 +6248,8 @@
           "ce_basis": "fixed_hours",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 160,
-          "provenance_note": "New Jersey treats nurse anesthetists as APNs, so the APN rule of 30 contact hours every two years applies; no separate CRNA renewal text was seen. The $160 APN fee comes from older official pages, and no 2025 or 2026 fee table was seen.",
-          "source_url": "https://www.njconsumeraffairs.gov/renewals/Pages/Nurse.aspx",
+          "provenance_note": "New Jersey treats nurse anesthetists as APNs, so the APN rule of 30 contact hours every two years plus national certification requirements applies; no separate CRNA renewal text was seen. The link is a 2017 Board notice that quotes the APN rule. The $160 APN fee comes from a Board rule adopted June 16, 2008, and no 2025 or 2026 fee table was seen.",
+          "source_url": "https://www.njconsumeraffairs.gov/Proposals/Pages/09052017-Nursing-proposl.aspx",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "one_reader",
@@ -6300,8 +6300,8 @@
           "citation": "N.J.S.A. 45:11-24.3",
           "agency": "New Jersey Board of Nursing",
           "applies_to": "Applicants for homemaker-home health aide certification and the home care agencies that employ them",
-          "summary": "The Board may not issue a homemaker-home health aide certification, other than conditionally, until a criminal history record background check is completed. Whether conditional certification is still available was not settled by the sources seen.",
-          "official_url": "https://www.njconsumeraffairs.gov/hhh",
+          "summary": "The Board may not issue a homemaker-home health aide certification, other than conditionally, until a criminal history record background check is completed. An indexed copy of the Board's page says it has eliminated conditional certification, but the adopted rule was not seen.",
+          "official_url": "https://www.njconsumeraffairs.gov/hhh/Pages/General-Questions.aspx",
           "confidence": "secondary_source_only"
         },
         {
@@ -6928,19 +6928,19 @@
       "state_name": "Ohio",
       "slug": "ohio",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
-        "nursing_bon_url": "https://nursing.ohio.gov/",
+        "nursing_bon_url": "https://nursing.ohio.gov/home",
         "nursys_participating": true,
         "cna_registry_url": "https://nurseaideregistry.odh.ohio.gov/Public/PublicNurseAideSearch",
         "cna_portal_dedicated": true,
-        "medical_md_url": "https://med.ohio.gov/",
-        "osteopathic_do_url": "https://med.ohio.gov/",
-        "pa_board_url": "https://med.ohio.gov/",
+        "medical_md_url": "https://med.ohio.gov/about-the-board/agency-mission-and-goals",
+        "osteopathic_do_url": "https://med.ohio.gov/about-the-board/agency-mission-and-goals",
+        "pa_board_url": "https://med.ohio.gov/about-the-board/agency-mission-and-goals",
         "link_review": {
           "nursing_bon_url": {
             "status": "indexed_official",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           },
           "cna_registry_url": {
             "status": "indexed_official",
@@ -6948,15 +6948,15 @@
           },
           "medical_md_url": {
             "status": "indexed_official",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           },
           "osteopathic_do_url": {
             "status": "indexed_official",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           },
           "pa_board_url": {
             "status": "indexed_official",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           }
         }
       },
@@ -7145,7 +7145,7 @@
       "state_name": "Oklahoma",
       "slug": "oklahoma",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://oklahoma.gov/nursing.html",
         "nursys_participating": true,
@@ -7306,8 +7306,8 @@
           "agency": "Oklahoma Human Services (OKDHS)",
           "applies_to": "Community services providers and Medicaid personal care services providers",
           "summary": "Before an offer of permanent employment, the provider must run a criminal history search and ask OKDHS whether the applicant is on the Community Services Worker Registry. A person whose name is on the registry may not be hired.",
-          "official_url": "https://oklahoma.gov/okdhs/library/policy/current/oac-340/chapter-100/subchapter-3/parts-3/pre-employment-screening-for-community-services-workers.html",
-          "confidence": "official_text_seen"
+          "official_url": "https://www.oklegislature.gov/OK_Statutes/CompleteTitles/os56.pdf",
+          "confidence": "secondary_source_only"
         },
         {
           "kind": "abuse_or_misconduct_registry",
@@ -7549,11 +7549,11 @@
       "state_name": "Pennsylvania",
       "slug": "pennsylvania",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://www.pa.gov/agencies/dos/department-and-offices/bpoa/boards-commissions/nursing",
         "nursys_participating": true,
-        "cna_registry_url": "https://www.credentia.com/test-takers/pa",
+        "cna_registry_url": "https://credentia.com/test-takers/pa/",
         "cna_portal_dedicated": true,
         "medical_md_url": "https://www.pa.gov/agencies/dos/department-and-offices/bpoa/boards-commissions/medicine",
         "osteopathic_do_url": "https://www.pa.gov/agencies/dos/department-and-offices/bpoa/boards-commissions/osteopathic-medicine",
@@ -7565,7 +7565,7 @@
           },
           "cna_registry_url": {
             "status": "indexed_official",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           },
           "medical_md_url": {
             "status": "indexed_official",
@@ -8534,7 +8534,7 @@
       "state_name": "Texas",
       "slug": "texas",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://www.bon.texas.gov/",
         "nursys_participating": true,
@@ -8705,7 +8705,7 @@
           "agency": "Texas Health and Human Services Commission; Texas Department of Public Safety",
           "applies_to": "Employees and applicants at covered facilities serving the elderly, persons with disabilities or persons with terminal illness",
           "summary": "A covered facility may not employ an applicant whose criminal history check shows a conviction that bars employment. In an emergency hire the check must be requested within 72 hours, or 24 hours for nursing facilities and assisted living, with no direct consumer contact until cleared. The text seen describes a criminal history check, not a fingerprint requirement.",
-          "official_url": "https://statutes.capitol.texas.gov/Docs/HS/htm/HS.250.htm",
+          "official_url": "https://tcss.legis.texas.gov/resources/HS/htm/HS.250.htm",
           "confidence": "secondary_source_only"
         }
       ],
@@ -8721,11 +8721,11 @@
       "state_name": "Utah",
       "slug": "utah",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://dopl.utah.gov/nursing/",
         "nursys_participating": true,
-        "cna_registry_url": "https://adminrules.utah.gov/Rule/1067",
+        "cna_registry_url": "https://hwic.utah.gov/data-inventory/",
         "cna_portal_dedicated": false,
         "medical_md_url": "https://commerce.utah.gov/dopl/physician-and-surgeon/",
         "osteopathic_do_url": "https://commerce.utah.gov/dopl/osteopathic-physician-and-surgeon/",
@@ -8737,7 +8737,7 @@
           },
           "cna_registry_url": {
             "status": "unconfirmed",
-            "reviewed_on": "2026-12-25"
+            "reviewed_on": "2026-12-28"
           },
           "medical_md_url": {
             "status": "indexed_official",
@@ -8761,8 +8761,8 @@
           {
             "credential": "Nurse aide",
             "agency": "Utah Nursing Assistant Registry (UNAR)",
-            "url": "https://adminrules.utah.gov/Rule/1067",
-            "note": "No official lookup page was confirmed. This link is the state rule that sets up the registry. It is not a search page. Ask the Utah Department of Health and Human Services for the current lookup."
+            "url": "https://hwic.utah.gov/data-inventory/",
+            "note": "No official lookup page was confirmed. This link is a state page that describes the registry. It is not a search page. Ask the Utah Department of Health and Human Services for the current lookup."
           }
         ]
       },
@@ -8806,8 +8806,8 @@
           "ce_basis": "national_certification",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 78,
-          "provenance_note": "UT DOPL APRN: current specialty certification is the general renewal standard (Utah Admin. Code R156-31b-303); 30 hours plus 400 practice hours is an option only for those licensed before July 1, 1992. Controlled substance prescribers need at least 3.5 approved hours and pay a separate controlled substance license fee.",
-          "source_url": "https://adminrules.utah.gov/public/rule/R156-31b/Current%20Rules",
+          "provenance_note": "UT DOPL APRN: current specialty certification is the general renewal standard (Utah Admin. Code R156-31b-303); 30 hours plus 400 practice hours is an option only for those licensed before July 1, 1992. Controlled substance prescribers need 4 hours, made up of 3.5 approved hours and a 0.5 hour state tutorial, and at least one listed online suicide prevention training is required. The $78 fee comes from the DOPL fee schedule, and the controlled substance license has its own fee.",
+          "source_url": "https://commerce.utah.gov/dopl/nursing/renew-a-license/advanced-practical-registered-nurse/",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "two_readers",
@@ -8854,8 +8854,8 @@
           "ce_basis": "national_certification",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 78,
-          "provenance_note": "UT DOPL CRNA: current NBCRNA certification is the renewal standard (Utah Admin. Code R156-31b-303); 30 hours plus 400 practice hours is an option only for those licensed before July 1, 1992. Controlled substance prescribers need at least 3.5 approved hours.",
-          "source_url": "https://adminrules.utah.gov/public/rule/R156-31b/Current%20Rules",
+          "provenance_note": "UT DOPL CRNA: current NBCRNA certification is the renewal standard (Utah Admin. Code R156-31b-303); 30 hours plus 400 practice hours is an option only for those licensed before July 1, 1992. Controlled substance prescribers need 4 hours, made up of 3.5 approved hours and a 0.5 hour state tutorial, and at least one listed online suicide prevention training is required. The $78 fee comes from the DOPL fee schedule.",
+          "source_url": "https://commerce.utah.gov/dopl/nursing/renew-a-license/advanced-practical-registered-nurse-or-certified-registered-nurse-anesthetist-with-controlled-substance/",
           "field_status": {
             "cycle_months": "two_readers",
             "required_hours": "two_readers",
@@ -8886,8 +8886,8 @@
           "citation": "Utah Admin. Code R432-150-9 (nursing care facilities); R432-45 (registry)",
           "agency": "Utah Department of Health and Human Services; Utah Nursing Assistant Registry",
           "applies_to": "Nurse aide applicants at licensed nursing care facilities",
-          "summary": "Before offering employment, the licensee must verify through the nurse aide registry that the applicant has no verified report of abuse, neglect or exploitation, and may not hire if one exists. A 2025 to 2026 rewrite of R432-150 may change the section number.",
-          "official_url": "https://dlbc.utah.gov/wp-content/uploads/R432-150.pdf",
+          "summary": "Before offering employment, the licensee must verify through the nurse aide registry that the applicant has no verified report of abuse, neglect or exploitation, and may not hire if one exists. The link is a 2017 state notice that prints the duty under an older section number. The current rule took effect on February 18, 2025.",
+          "official_url": "https://rules.utah.gov/publicat/bulletin/2017/20170815/41966.htm",
           "confidence": "official_text_seen"
         },
         {
@@ -8896,8 +8896,8 @@
           "citation": "Utah Code 26B-2-239 and 26B-2-240; Utah Admin. Code R432-35",
           "agency": "Utah Department of Health and Human Services, Division of Licensing and Background Checks",
           "applies_to": "Covered individuals at nursing care, assisted living, hospice, home health and personal care agencies, small health care facilities, end stage renal disease facilities and long-term care hospitals",
-          "summary": "A covered provider may engage a covered individual only if that person is certified for direct patient access, with limited engagement allowed while an application is pending. Certification uses a fingerprint based criminal history check submitted through DACS.",
-          "official_url": "https://le.utah.gov/xcode/Title26B/Chapter2/26B-2-S240.html",
+          "summary": "A covered provider may engage a covered individual only if that person is certified for direct patient access, with limited engagement allowed while an application is pending. Certification uses a fingerprint based criminal history check submitted through DACS. The provider list and the pending application rule come from the Utah Code, not from the linked page.",
+          "official_url": "https://dlbc.utah.gov/office-of-background-processing/program-staff/",
           "confidence": "official_text_seen"
         },
         {
@@ -8906,7 +8906,7 @@
           "citation": "Utah Code 34-52-301",
           "agency": "Utah Legislature (no enforcing agency seen in the text)",
           "applies_to": "Applicants to private employers",
-          "summary": "An applicant to a private employer may answer questions about an expunged criminal or juvenile record as though the event never occurred. The section does not limit when or whether a private employer may ask about other criminal history.",
+          "summary": "An applicant to a private employer may answer questions about an expunged criminal or juvenile record as though the event never occurred. The section does not limit when or whether a private employer may ask about other criminal history. Section 34-52-302 separately bars private employers from excluding an applicant for a mental health professional job from a first interview because of certain juvenile records or an expunged offense.",
           "official_url": "https://le.utah.gov/xcode/Title34/Chapter52/C34-52-S301_2023050320231001.html",
           "confidence": "official_text_seen"
         }
@@ -9120,7 +9120,7 @@
       "state_name": "Vermont",
       "slug": "vermont",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://sos.vermont.gov/nursing/",
         "nursys_participating": true,
@@ -9156,7 +9156,7 @@
         "agency": "Vermont State Board of Nursing, Office of Professional Regulation (Secretary of State)",
         "lookup_url": null,
         "guidance_urls": [
-          "https://sos.vermont.gov/nursing/nursing-faqs"
+          "https://sos.vermont.gov/nursing/apply-renew"
         ],
         "related_lookups": []
       },
@@ -9905,7 +9905,7 @@
       "state_name": "Wyoming",
       "slug": "wyoming",
       "data_status": "reviewed",
-      "last_reviewed_utc": "2026-12-25T00:00:00Z",
+      "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
         "nursing_bon_url": "https://wsbn.wyo.gov/",
         "nursys_participating": true,
@@ -10000,9 +10000,9 @@
           "required_hours": 60,
           "ce_basis": "one_of_several_options",
           "ce_broker_mandated": false,
-          "estimated_fee_usd": 125,
-          "provenance_note": "WY Board of Medicine PA: the license renews each year by December 31 (Wyo. Stat. 33-26-305), while 60 credits are counted over the three preceding calendar years, or NCCPA certification maintenance with 60 credits. The $125 fee was not seen in official text.",
-          "source_url": "https://wyomedboard.wyo.gov/physician-assistants/renew-pa-license",
+          "estimated_fee_usd": 80,
+          "provenance_note": "WY Board of Medicine PA: the board's Chapter 5 rules, reprinted in the linked 2024 legislative memo, set yearly renewal by December 31, and either NCCPA certification maintenance with 60 credits or 60 hours over the three preceding calendar years. PAs certified or recertified within three years, or licensed in Wyoming for less than three years, are exempt. The memo lists an $80 renewal fee. A January 2025 notice proposed $10 for 2026 only, its adoption was not confirmed, and the 2027 fee was not seen.",
+          "source_url": "https://wyoleg.gov/LSOResearch/2024/24RM016%20-%20Physician%20Assistant%20and%20Certified%20Nurse%20Midwife%20Oversight.pdf",
           "field_status": {
             "cycle_months": "two_readers",
             "required_hours": "one_reader",

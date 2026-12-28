@@ -184,8 +184,10 @@ BACKGROUND_CHECK_TERMS = (
     "background check", "background checks", "criminal history", "criminal record", "criminal records",
     "criminal background", "fingerprint", "fingerprints", "conviction", "convictions", "convicted",
     "background study", "background studies",  # the name in Minnesota law
+    "criminal offender record information",  # the name in Massachusetts law
 )
-CONVICTION_TERMS = ("conviction", "convictions", "convicted", "criminal record", "criminal history", "arrest")
+CONVICTION_TERMS = ("conviction", "convictions", "convicted", "criminal record", "criminal records", "criminal history",
+                    "arrest")
 
 # What a page must be about, by field. Paths are written without list indexes. A
 # "{kind}" suffix is the "kind" value stored beside the link in the data file.
@@ -230,7 +232,7 @@ COMBINED_BOARDS = {
 # Board and registry links get no such allowance: the page must name the state.
 LEGAL_SOURCE_FIELDS = ("prestart_checks.", "renewal_rules.", "np_source_url")
 # Legislatures whose .gov name does not hold the plain name or abbreviation of the state.
-LEGISLATURES = {"azleg": "AZ", "ncleg": "NC", "rilegislature": "RI"}
+LEGISLATURES = {"azleg": "AZ", "legmt": "MT", "ncleg": "NC", "rilegislature": "RI"}
 
 # Page signals ---------------------------------------------------------------
 

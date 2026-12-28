@@ -1,15 +1,15 @@
 # Link changes, December 2026
 
-97 of 255 board links were replaced.
+102 of 255 board links were replaced.
 
 | Reason | Links |
 |---|---:|
 | Hijacked domain | 1 |
 | Wrong agency or wrong page | 37 |
-| The page moved | 40 |
+| The page moved | 45 |
 | A more specific page or a government host | 19 |
 
-Evidence came from official pages in a search index. The live check in `scripts/check_links.py` is what confirms that a page still answers with the right content. It has not run on these links yet.
+Evidence came from official pages in a search index. The live check in `scripts/check_links.py` is what confirms that a page still answers with the right content. It first ran on December 28, 2026, and [the last section](#what-the-first-live-run-caught) lists what it caught.
 
 ## Hijacked domain
 
@@ -28,14 +28,14 @@ Evidence came from official pages in a search index. The live check in `scripts/
 | Connecticut | Nursing board | `https://portal.ct.gov/dph` | https://portal.ct.gov/dph/public-health-hearing-office/board-of-examiners-for-nursing/meeting-agendas-and-minutes |
 | Connecticut | Nurse aide registry | `https://portal.ct.gov/dph` | https://registry.prometric.com/publicCT |
 | Connecticut | Medical board | `https://portal.ct.gov/dph` | https://portal.ct.gov/dph/public-health-hearing-office/connecticut-medical-examining-board/connecticut-medical-examining-board |
-| Connecticut | Osteopathic board | `https://portal.ct.gov/dph` | https://portal.ct.gov/dph/practitioner-licensing--investigations/physician/physician-licensure |
+| Connecticut | Osteopathic board | `https://portal.ct.gov/dph` | https://portal.ct.gov/dph/practitioner-licensing--investigations/physician/physician-licensure-requirements--us-trained-applicants |
 | Connecticut | Physician assistant board | `https://portal.ct.gov/dph` | https://portal.ct.gov/dph/practitioner-licensing--investigations/physician-assistant/physician-assistant-licensure |
-| District of Columbia | Nurse aide registry | `https://dchealth.dc.gov/bon` | https://cna365.examroom.ai/registry/?StateCode=DC |
+| District of Columbia | Nurse aide registry | `https://dchealth.dc.gov/bon` | https://dchealth.dc.gov/service/certified-nurse-aide |
 | Delaware | Nurse aide registry | `https://dpr.delaware.gov/boards/nursing/` | https://registry.prometric.com/publicDE |
 | Hawaii | Nurse aide registry | `https://cca.hawaii.gov/pvl/boards/nursing/` | https://registry.prometric.com/publicHI |
 | Iowa | Nurse aide registry | `https://dial.iowa.gov/about-dial/boards/nursing` | https://dia-hfd.iowa.gov/ |
 | Idaho | Nurse aide registry | `https://dopl.idaho.gov/bon/` | https://registry.prometric.com/publicID |
-| Indiana | Nurse aide registry | `https://www.in.gov/pla/professions/nursing-home/` | https://mylicense.in.gov/EVerification/Search.aspx |
+| Indiana | Nurse aide registry | `https://www.in.gov/pla/professions/nursing-home/` | https://www.in.gov/health/ltc/aide-training-and-certification/ |
 | Kansas | Nurse aide registry | `https://ksbn.kansas.gov/` | https://ksdadsv7prod.glsuite.us/glsuiteweb/clients/ksdads/public/CertificationVerification.aspx |
 | Louisiana | Nurse aide registry | `https://www.lsbn.state.la.us/` | https://www.ldh.la.gov/health-standards-section/cna-registry |
 | Massachusetts | Nurse aide registry | `https://hdmaster.com/` | https://www.mass.gov/how-to/check-nurse-aide-certification |
@@ -53,7 +53,7 @@ Evidence came from official pages in a search index. The live check in `scripts/
 | Rhode Island | Nurse aide registry | `https://health.ri.gov/licenses/detail.php?id=231` | https://health.ri.gov/nursing-assistant |
 | South Carolina | Nurse aide registry | `https://llr.sc.gov/nurse/` | https://credentia.com/test-takers/sc/ |
 | Tennessee | Nurse aide registry | `https://hdmaster.com/` | https://credentia.com/test-takers/tn/ |
-| Utah | Nurse aide registry | `https://dopl.utah.gov/nursing/` | https://adminrules.utah.gov/Rule/1067 |
+| Utah | Nurse aide registry | `https://dopl.utah.gov/nursing/` | https://hwic.utah.gov/data-inventory/ |
 | Washington | Nurse aide registry | `https://nursing.wa.gov/` | https://www.dshs.wa.gov/altsa/residential-care-services/nurse-aide-registry |
 | Wisconsin | Nurse aide registry | `https://dsps.wi.gov/Pages/BoardsCouncils/Nursing/Default.aspx` | https://www.dhs.wisconsin.gov/caregiver/nurse-aide/index.htm |
 | West Virginia | Nurse aide registry | `https://wvrnboard.wv.gov/` | https://ohflac.wvdhhr.org/Apps/Lookup/NALookup |
@@ -79,6 +79,11 @@ Evidence came from official pages in a search index. The live check in `scripts/
 | Oklahoma | Medical board | `https://www.okmedicalboard.org/` | https://oklahoma.gov/medicalboard.html |
 | Oklahoma | Osteopathic board | `https://www.ok.gov/osboe/` | https://oklahoma.gov/osboe.html |
 | Oklahoma | Physician assistant board | `https://www.okmedicalboard.org/` | https://oklahoma.gov/medicalboard/professionals/professions/physician-assistant.html |
+| Ohio | Nursing board | `https://nursing.ohio.gov/` | https://nursing.ohio.gov/home |
+| Ohio | Medical board | `https://med.ohio.gov/` | https://med.ohio.gov/about-the-board/agency-mission-and-goals |
+| Ohio | Osteopathic board | `https://med.ohio.gov/` | https://med.ohio.gov/about-the-board/agency-mission-and-goals |
+| Ohio | Physician assistant board | `https://med.ohio.gov/` | https://med.ohio.gov/about-the-board/agency-mission-and-goals |
+| Pennsylvania | Nurse aide registry | `https://www.credentia.com/test-takers/pa` | https://credentia.com/test-takers/pa/ |
 | Pennsylvania | Nursing board | `https://www.dos.pa.gov/ProfessionalLicensing/BoardsCommissions/Nursing/` | https://www.pa.gov/agencies/dos/department-and-offices/bpoa/boards-commissions/nursing |
 | Pennsylvania | Medical board | `https://www.dos.pa.gov/ProfessionalLicensing/BoardsCommissions/Medicine/` | https://www.pa.gov/agencies/dos/department-and-offices/bpoa/boards-commissions/medicine |
 | Pennsylvania | Osteopathic board | `https://www.dos.pa.gov/ProfessionalLicensing/BoardsCommissions/OsteopathicMedicine/` | https://www.pa.gov/agencies/dos/department-and-offices/bpoa/boards-commissions/osteopathic-medicine |
@@ -114,7 +119,7 @@ Evidence came from official pages in a search index. The live check in `scripts/
 | Arkansas | Physician assistant board | `https://www.armedicalboard.org/` | https://armedicalboard.adh.arkansas.gov/ |
 | California | Nurse aide registry | `https://cvl.cdph.ca.gov/SearchPage.aspx` | https://cvl.cdph.ca.gov/ |
 | Florida | Physician assistant board | `https://flboardofmedicine.gov/` | https://flboardofmedicine.gov/physician-assistant/ |
-| Georgia | Nurse aide registry | `https://www.mmis.georgia.gov/portal/` | https://www.mmis.georgia.gov/portal/ResourceProxy.aspx?iCProxyTo=MS1OdXJzZUFpZGVTZWFyY2guYXNweA%3D%3D |
+| Georgia | Nurse aide registry | `https://www.mmis.georgia.gov/portal/` | https://dch.georgia.gov/divisionsoffices/hfrd |
 | Illinois | Nursing board | `https://idfpr.illinois.gov/` | https://idfpr.illinois.gov/profs/nursing.html |
 | Illinois | Medical board | `https://idfpr.illinois.gov/` | https://idfpr.illinois.gov/profs/physicians.html |
 | Illinois | Osteopathic board | `https://idfpr.illinois.gov/` | https://idfpr.illinois.gov/profs/physicians.html |
@@ -123,7 +128,7 @@ Evidence came from official pages in a search index. The live check in `scripts/
 | Kentucky | Physician assistant board | `https://kbml.ky.gov/` | https://kbml.ky.gov/ah/Pages/default.aspx |
 | Louisiana | Physician assistant board | `https://www.lsbme.la.gov/` | https://www.lsbme.la.gov/licensure/physician-assistants |
 | New Hampshire | Nursing board | `https://www.oplc.nh.gov/board-nursing` | https://www.oplc.nh.gov/new-hampshire-board-nursing |
-| New Hampshire | Nurse aide registry | `https://www.oplc.nh.gov/board-nursing` | https://nhlicenses.nh.gov/Verification/ |
+| New Hampshire | Nurse aide registry | `https://www.oplc.nh.gov/board-nursing` | https://www.oplc.nh.gov/license-lookup |
 | Nevada | Nurse aide registry | `https://nevadanursingboard.org/` | https://nvbn.boardsofnursing.org/licenselookup |
 | Oregon | Nurse aide registry | `https://www.oregon.gov/osbn/` | https://osbn.boardsofnursing.org/licenselookup |
 | Vermont | Nurse aide registry | `https://sos.vermont.gov/nursing/` | https://sos.vermont.gov/opr/find-a-professional |
@@ -139,3 +144,35 @@ Two state addresses serve the same lookup, `ncnarforms.ncdhhs.gov` and `ncnar.nc
 | Nurse Aide I | https://ncnarforms.ncdhhs.gov/verify_listings1.jsp |
 | Nurse Aide II | https://www.ncbon.com/verify-nc-license |
 | RN and LPN | https://www.ncbon.com/verify-nc-license |
+
+## What the first live run caught
+
+The first live run opened 812 links on December 28, 2026. These pages were gone or no longer showed the right text. A search index still listed most of them as if they worked.
+
+| State | Field | Address that failed | Problem |
+|---|---|---|---|
+| Arkansas | NP renewal | `https://healthy.arkansas.gov/wp-content/uploads/APRN.Renewal.Checklist.10.2025.pdf` | HTTP 404 |
+| California | MD renewal | `https://www.mbc.ca.gov/Download/Documents/LicensingChanges2027.pdf` | Locked PDF, text cannot be read |
+| Georgia | Nurse aide registry | `https://www.mmis.georgia.gov/portal/ResourceProxy.aspx?iCProxyTo=MS1OdXJzZUFpZGVTZWFyY2guYXNweA%3D%3D` | Error page sent with HTTP 200 |
+| Illinois | Conviction record rule | `https://dhr.illinois.gov/conviction-record-protection-frequently-asked-questions.html` | HTTP 404 |
+| Indiana | PA renewal | `https://www.in.gov/pla/3710.htm` | HTTP 404 |
+| Kentucky | Maltreatment registry rule | `https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=54784` | Page says the statute text was superseded |
+| Maryland | Nurse aide registry rule | `https://health.maryland.gov/mbon/Documents/gna-abuse-registry.pdf` | HTTP 404 |
+| Missouri | Disqualification list rule | `https://health.mo.gov/safety/edl/checkrequirements.php` | HTTP 404 |
+| Montana | Nurse aide lookup | `https://qadlicensing.hhs.mt.gov/datamart/selSearchType.do` | The name no longer resolves |
+| Montana | NP practice | `https://leg.mt.gov/bills/2023/billhtml/HB0313.htm` | HTTP 404 |
+| New Hampshire | Nurse aide registry | `https://nhlicenses.nh.gov/Verification/` | The name no longer resolves |
+| New Jersey | DO renewal | `https://www.njconsumeraffairs.gov/documents/licenseprocess/bme-licensing-august-2017.pdf` | HTTP 404 |
+| New Jersey | NP and CRNA renewal | `https://www.njconsumeraffairs.gov/renewals/Pages/Nurse.aspx` | HTTP 404 |
+| Ohio | Nursing board | `https://nursing.ohio.gov/` | HTTP 404 |
+| Ohio | Medical, osteopathic and PA boards | `https://med.ohio.gov/` | HTTP 404 |
+| Oklahoma | Community services worker rule | `https://oklahoma.gov/okdhs/library/policy/current/oac-340/chapter-100/subchapter-3/parts-3/pre-employment-screening-for-community-services-workers.html` | HTTP 404 |
+| Pennsylvania | Nurse aide registry | `https://www.credentia.com/test-takers/pa` | Redirect drops from https to http |
+| Texas | Criminal history rule | `https://statutes.capitol.texas.gov/Docs/HS/htm/HS.250.htm` | Needs JavaScript, statute text not sent |
+| Utah | Nurse aide registry | `https://adminrules.utah.gov/Rule/1067` | Needs JavaScript, rule text not sent |
+| Utah | NP and CRNA renewal | `https://adminrules.utah.gov/public/rule/R156-31b/Current%20Rules` | HTTP 404 |
+| Utah | Nurse aide registry rule | `https://dlbc.utah.gov/wp-content/uploads/R432-150.pdf` | HTTP 404 |
+| Utah | Direct access clearance rule | `https://le.utah.gov/xcode/Title26B/Chapter2/26B-2-S240.html` | Needs JavaScript, statute text not sent |
+| Wyoming | PA renewal | `https://wyomedboard.wyo.gov/physician-assistants/renew-pa-license` | HTTP 404 |
+
+Minnesota's lookup at `https://nar.web.health.state.mn.us/` sends no text without JavaScript, so a program cannot check it. The field is empty until a person confirms the page. The registry link leads to the state page that explains the lookup. The same applies to the District of Columbia lookup at `https://cna365.examroom.ai/registry/?StateCode=DC`.
