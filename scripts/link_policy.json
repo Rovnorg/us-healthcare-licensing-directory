@@ -265,7 +265,7 @@
     },
     {
       "url": "https://nurseaideregistry.apps.lara.state.mi.us/",
-      "reason": "The state's registry search needs JavaScript. Its title is the only text it sends. BCHS is the Bureau of Community and Health Systems.",
+      "reason": "The state's registry search needs JavaScript. Its title is the only text it sends, so this shows that the site still carries its name, not that the search works. BCHS is the Bureau of Community and Health Systems.",
       "identity_any": [
         "BCHS"
       ],
@@ -285,12 +285,12 @@
     },
     {
       "url": "https://dhhs.ne.gov/Pages/Title-175.aspx",
-      "reason": "The state's index of the Title 175 chapters. The rules on background checks are in chapter 12, not on the index.",
+      "reason": "The state's index of the Title 175 chapters. The rules on background checks are in chapter 12, not on the index, so the check looks for the chapter's subject.",
       "identity_any": [
         "Title 175"
       ],
       "terms_any": [
-        "Health Care Facilities and Services Licensure"
+        "Skilled Nursing"
       ]
     },
     {
@@ -315,7 +315,7 @@
     },
     {
       "url": "https://www.ncmedboard.org/images/uploads/other_pdfs/NCMB_Fee_Schedule_10012026.pdf",
-      "reason": "The board's fee table. It does not name the state or the board.",
+      "reason": "The board's fee table. It does not name the state.",
       "identity_any": [
         "Licensing, Registration and Renewal Fees"
       ],
@@ -325,7 +325,7 @@
     },
     {
       "url": "https://www.sduap.org/verify/",
-      "reason": "The Board of Nursing's verification page. It calls nurse aides unlicensed assistive personnel.",
+      "reason": "The Board of Nursing's verification page. It names nurse aides only out of sight, and calls its subject unlicensed assistive personnel.",
       "identity_any": [
         "South Dakota Unlicensed Assistive Personnel"
       ],
@@ -337,7 +337,7 @@
       "url": "https://le.utah.gov/xcode/Title34/Chapter52/C34-52-S301_2023050320231001.html",
       "reason": "Utah Code 34-52-301. It speaks of expunged criminal history, not of convictions.",
       "identity_any": [
-        "Utah Code"
+        "34-52-301"
       ],
       "terms_any": [
         "expunged criminal"
@@ -345,7 +345,7 @@
     },
     {
       "url": "https://sos.vermont.gov/opr/find-a-professional",
-      "reason": "The state's license search for all professions. Vermont licenses nurse aides as Licensed Nursing Assistants, and the page does not list professions.",
+      "reason": "The state's license search for all professions. Vermont licenses nurse aides as Licensed Nursing Assistants, and the check found no such words on the page.",
       "identity_any": [
         "State of Vermont"
       ],

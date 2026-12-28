@@ -71,14 +71,14 @@ Read the status before you rely on a value. These are the counts in the December
 | `one_reader` | One reader saw official text for the value. | 425 |
 | `unverified` | Nobody could settle it. Treat it as a lead, not a fact. | 368 |
 
-**Board links** carry a status in `boards.link_review`. The automated check has requested every link since December 28, 2026. A pass means that the page answers and names its state and subject. No report of a run is saved in this repository, so no link carries `live_confirmed` or `waf_gated` yet.
+**Board links** carry a status in `boards.link_review`. The automated check requests every link, and some sites refuse it. A pass means that the page answers with the expected words, not that a value is right. No report of a run is saved in this repository, so no link carries `live_confirmed` or `waf_gated` yet.
 
 | Status | Meaning | Links |
 |---|---|---:|
 | `live_confirmed` | The live page named the state and the subject. | 0 |
 | `waf_gated` | The site refuses automated requests. Nothing was bypassed. | 0 |
-| `indexed_official` | Seen as an official page in a search index, not opened by a reviewer. | 242 |
-| `unconfirmed` | The exact page was not seen, or it is not a lookup (Utah). | 13 |
+| `indexed_official` | Seen as an official page in a search index, not opened by a reviewer. | 241 |
+| `unconfirmed` | The exact page was not seen, or it is not a lookup (Georgia, Utah). | 14 |
 
 **Pre-start checks** carry `confidence`.
 
@@ -104,7 +104,7 @@ The December 2026 review read official text through a search index. It is not le
 - **Nursys is not the compact.** `nursys_participating` says the board shares license data with Nursys.
 - **A nurse aide registry is usually not run by the nursing board.** `nurse_aide_registry.agency` names who runs it.
 - **North Carolina keeps three separate records.** Nurse Aide I sits with the state health department. Nurse Aide II and RN or LPN licenses sit with the Board of Nursing. See `nurse_aide_registry.related_lookups`.
-- **Georgia and Utah have no confirmed lookup.** Their nurse aide links are state pages, not search pages, so `cna_portal_dedicated` is false for both.
+- **Georgia and Utah have no confirmed lookup.** Their nurse aide links are state pages, not search pages, so `cna_portal_dedicated` is false for both. New Hampshire's lookup page was seen, but an undated state notice says its search is unavailable, so check it by phone if it does not answer.
 - **A pre-start check may cover only some employers.** Read `applies_to`.
 
 ## Why links are checked by content
@@ -116,7 +116,7 @@ The December 2026 review read official text through a search index. It is not le
 - The final host is a government host, or one listed in `scripts/link_policy.json`.
 - The page shows none of the spam, parking and sale wording the checker knows, in its text, labels or link targets.
 - No redirect, page refresh or full-page frame leads to a host that is not listed, and no plainly written script does.
-- The page names the right state and subject. A title alone does not count. On a government host, at least one of the two has to be in text a visitor can see. On any other host, both do. For statutes and rules, a host the state itself runs also identifies the state.
+- The page names the right state and subject. A title alone does not count. On a government host, at least one of the two has to be in text a visitor can see. On any other host, both do. For statutes and rules, a host the state itself runs also identifies the state. Some right pages use other words. They are listed one by one in `url_overrides`, with the words to look for and the reason.
 
 It can still be fooled. A passing link is evidence, not proof:
 
@@ -143,7 +143,7 @@ The live check is set to run every Monday. A pull request checks only the links 
 
 ## What changed in the December 2026 review
 
-[docs/link-changes-2026-12.md](docs/link-changes-2026-12.md) lists every replaced link with its reason. [docs/rule-changes-2026-12.md](docs/rule-changes-2026-12.md) lists every changed rule. Schema 2.0.0 renames `last_verified_utc` to `last_reviewed_utc`, removes `source_commits`, and adds the status fields above.
+[docs/link-changes-2026-12.md](docs/link-changes-2026-12.md) lists every replaced board link with its reason, and the links that failed the first live runs. [docs/rule-changes-2026-12.md](docs/rule-changes-2026-12.md) lists every changed rule. Schema 2.0.0 renames `last_verified_utc` to `last_reviewed_utc`, removes `source_commits`, and adds the status fields above.
 
 ## Limits
 

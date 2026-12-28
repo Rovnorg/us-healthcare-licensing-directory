@@ -9,7 +9,7 @@
 | The page moved | 41 |
 | A more specific page or a government host | 19 |
 
-Evidence came from official pages in a search index. The live check in `scripts/check_links.py` is what confirms that a page still answers with the right content. It first ran on December 28, 2026, and [the last section](#what-the-first-live-run-caught) lists what it caught.
+Evidence came from official pages in a search index. The live check in `scripts/check_links.py` is what confirms that a page still answers with the right content. It first ran on December 28, 2026, and [the last section](#what-the-first-live-runs-caught) lists what it caught.
 
 ## Hijacked domain
 
@@ -141,16 +141,21 @@ Two state addresses serve the same lookup, `ncnarforms.ncdhhs.gov` and `ncnar.nc
 | Nurse Aide II | https://www.ncbon.com/verify-nc-license |
 | RN and LPN | https://www.ncbon.com/verify-nc-license |
 
-## What the first live run caught
+## What the first live runs caught
 
-The first live run opened 812 links on December 28, 2026. These pages were gone or no longer showed the right text. A search index still listed most of them as if they worked.
+The first live runs, on December 28, 2026, requested 812 links. These failed the check and were replaced. A search index still listed many of them as if they worked.
 
 | State | Field | Address that failed | Problem |
 |---|---|---|---|
 | Arkansas | NP renewal | `https://healthy.arkansas.gov/wp-content/uploads/APRN.Renewal.Checklist.10.2025.pdf` | HTTP 404 |
 | California | MD renewal | `https://www.mbc.ca.gov/Download/Documents/LicensingChanges2027.pdf` | Locked PDF, text cannot be read |
+| California | Home care aide check | `https://www.ccld.dss.ca.gov/hcsregistry/About.aspx` | Named the check only once, so a fuller state page took its place |
+| Connecticut | Osteopathic board | `https://portal.ct.gov/dph/practitioner-licensing--investigations/physician/physician-licensure` | Does not mention osteopathic physicians |
+| District of Columbia | CRNA renewal | `https://dchealth.dc.gov/sites/default/files/dc/sites/doh/service_content/attachments/FAQ_RN_APRN%202024Renewal.pdf` | Does not use the word nursing, and a 2026 notice exists |
+| District of Columbia | NP practice | `https://code.dccouncil.gov/us/dc/council/code/sections/3-1206.03` | The section was repealed |
 | Georgia | Nurse aide registry | `https://www.mmis.georgia.gov/portal/ResourceProxy.aspx?iCProxyTo=MS1OdXJzZUFpZGVTZWFyY2guYXNweA%3D%3D` | Error page sent with HTTP 200 |
 | Illinois | Conviction record rule | `https://dhr.illinois.gov/conviction-record-protection-frequently-asked-questions.html` | HTTP 404 |
+| Indiana | Nurse aide registry | `https://mylicense.in.gov/EVerification/Search.aspx` | Does not name the state in text a visitor can see |
 | Indiana | PA renewal | `https://www.in.gov/pla/3710.htm` | HTTP 404 |
 | Kentucky | Maltreatment registry rule | `https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=54784` | Page says the statute text was superseded |
 | Maryland | Nurse aide registry rule | `https://health.maryland.gov/mbon/Documents/gna-abuse-registry.pdf` | HTTP 404 |
@@ -159,6 +164,7 @@ The first live run opened 812 links on December 28, 2026. These pages were gone 
 | Montana | NP practice | `https://leg.mt.gov/bills/2023/billhtml/HB0313.htm` | HTTP 404 |
 | New Hampshire | Nurse aide registry | `https://nhlicenses.nh.gov/Verification/` | The name no longer resolves |
 | New Jersey | DO renewal | `https://www.njconsumeraffairs.gov/documents/licenseprocess/bme-licensing-august-2017.pdf` | HTTP 404 |
+| New Jersey | Home health aide check | `https://www.njconsumeraffairs.gov/hhh` | Does not mention background checks |
 | New Jersey | NP and CRNA renewal | `https://www.njconsumeraffairs.gov/renewals/Pages/Nurse.aspx` | HTTP 404 |
 | Oklahoma | Community services worker rule | `https://oklahoma.gov/okdhs/library/policy/current/oac-340/chapter-100/subchapter-3/parts-3/pre-employment-screening-for-community-services-workers.html` | HTTP 404 |
 | Pennsylvania | Nurse aide registry | `https://www.credentia.com/test-takers/pa` | Redirect drops from https to http |
@@ -167,6 +173,7 @@ The first live run opened 812 links on December 28, 2026. These pages were gone 
 | Utah | NP and CRNA renewal | `https://adminrules.utah.gov/public/rule/R156-31b/Current%20Rules` | HTTP 404 |
 | Utah | Nurse aide registry rule | `https://dlbc.utah.gov/wp-content/uploads/R432-150.pdf` | HTTP 404 |
 | Utah | Direct access clearance rule | `https://le.utah.gov/xcode/Title26B/Chapter2/26B-2-S240.html` | Needs JavaScript, statute text not sent |
+| Vermont | Nurse aide guidance | `https://sos.vermont.gov/nursing/nursing-faqs` | Does not mention nursing assistants |
 | Wyoming | PA renewal | `https://wyomedboard.wyo.gov/physician-assistants/renew-pa-license` | HTTP 404 |
 
 Minnesota's lookup at `https://nar.web.health.state.mn.us/` sends no text without JavaScript, so a program cannot check it. The field is empty until a person confirms the page. The registry link leads to the state page that explains the lookup. The same applies to the District of Columbia lookup at `https://cna365.examroom.ai/registry/?StateCode=DC`.
