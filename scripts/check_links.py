@@ -1097,6 +1097,11 @@ def css_text(text):
 def declarations(text):
     """{property: (value, is important)} for the properties that decide what a visitor sees."""
     found = {}
+
+    def put(name, value, important):
+        if important or not found.get(name, ("", False))[1]:  # an important value yields only to another
+            found[name] = (value, important)
+
     for part in text.split(";"):
         name, _, value = part.partition(":")
         name = name.strip().lower()
@@ -1109,9 +1114,9 @@ def declarations(text):
             for side, choice in (("top", 0), ("right", 1), ("bottom", 2), ("left", 3)):
                 while choice >= len(sizes):  # a missing side copies the one opposite, then the first
                     choice = max(0, choice - 2)
-                found[side if name == "inset" else f"{name}-{side}"] = (sizes[choice], bool(mark))
+                put(side if name == "inset" else f"{name}-{side}", sizes[choice], bool(mark))
         else:
-            found[name] = (value, bool(mark))
+            put(name, value, bool(mark))
     return found
 
 

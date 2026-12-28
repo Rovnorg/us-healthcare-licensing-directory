@@ -6,6 +6,7 @@ import copy
 import datetime
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -274,6 +275,19 @@ class ReadmeTest(unittest.TestCase):
             for name in names:
                 with self.subTest(name=name):
                     self.assertRegex(self.text, rf"\| `{name}` \|[^|]+\| {values.count(name)} \|")
+
+
+class RenewalNoteTest(unittest.TestCase):
+    def test_hours_with_another_way_to_comply_are_not_called_fixed(self):
+        another_way = re.compile(
+            r"certification instead|(?:deemed )?met by|certification (?:may|can) (?:replace|satisfy)|can (?:replace|satisfy) (?:proof|the requirement)"
+            r"|accepted as proof|accepted alternative|recognized as \d+ contact hours|exempt from general CE|certification meets them"
+            r"|other routes|either \d+ hours|rules also accept|academic nursing course instead")
+        for row in DATA["jurisdictions"]:
+            for role, rule in row["renewal_rules"].items():
+                if another_way.search(rule["provenance_note"]):
+                    with self.subTest(state=row["state_abbr"], role=role):
+                        self.assertNotEqual(rule["ce_basis"], "fixed_hours")
 
 
 class AnchorCitationTest(unittest.TestCase):

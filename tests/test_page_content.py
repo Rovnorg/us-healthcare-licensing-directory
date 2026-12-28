@@ -350,6 +350,7 @@ class EvidenceTests(PageTestCase):
             "div.x{display:none}", "body .x{display:none}", "body>.x{display:none}", "aside, div{display:none}", "[data-q]{display:none}",
             "@media all{.x{display:none}}", "@media screen{.x{display:none}}", "@media (max-width:2000px){.x{display:none}}",
             '@charset "utf-8";.x{display:none}', ".x{display:none}.x .y{display:block}", ".x{display:none !important}.x{display:block}",
+            ".x{display:none!important;display:block}", ".x{display:block!important;display:none!important}",
             "#q{display:none}.x{display:block}", "@media print{.x{display:block}}.x{display:none}", r".x{d\69splay:none}",
             "@supports (display:grid){.x{display:none}}", "main{.x{display:none}}div{&.x{display:none}}", ".x{display:none",
             '.b::after{content:"}"}.x{display:none}', "/* } */.x{display:none}", ".x{color:transparent}", ".x{visibility:collapse}",
@@ -368,6 +369,7 @@ class EvidenceTests(PageTestCase):
         rules = (
             "@media (max-width:600px){.x{display:none}}", "@media speech{.x{display:none}}", "@media not screen{.x{display:none}}",
             ".x{display:none}div.x{display:block}", ".x{display:block !important}#q{display:none}", ".y .x{display:none}",
+            ".x{display:block!important;display:none}", ".x{display:none!important;display:block!important}",
             ".x:hover{display:none}", ".x + .x{display:none}", "span > .x{display:none}", "@keyframes a{from{opacity:0}}",
             ".x{left:50%;margin-left:-480px;position:absolute}", ".x{height:0;padding-bottom:40%;overflow:hidden}",
             "body{display:none !important}", "html{opacity:0}", ".x{font-size:0}h2,p{font-size:16px}",

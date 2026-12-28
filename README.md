@@ -94,7 +94,7 @@ The December 2026 review read official text through a search index. It is not le
 ## Fields people misread
 
 - **`null` has two meanings in `required_hours`.** With `one_reader` or `two_readers`, official text sets no single number, so read `ce_basis` and `provenance_note`. With `unverified`, nobody could settle it. A `0` means a reader saw text that asks for no hours.
-- **`ce_basis` says how the requirement is met.** It can be a fixed number of hours, one of several options, a national certification, or no general requirement.
+- **`ce_basis` says how the requirement is met.** It can be a fixed number of hours, one of several options, a national certification, or no general requirement. Where hours are one of several options, some topics can still be required of everyone, so read the note.
 - **`cycle_months` and `ce_period_months` are different.** The first is how often the license renews. The second is the window for `required_hours`. Several states use different periods for the two.
 - **Florida's `abuse_or_misconduct_registry` entry is not a search.** It records that employers cannot query the state's hotline records.
 - **`cna_portal_dedicated` includes general license searches.** It is true when the link leads to a lookup that covers nurse aides, even if it also covers other professions.
