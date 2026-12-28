@@ -513,10 +513,28 @@ class OutcomeTests(unittest.TestCase):
         board = cl.Reference("MD", "boards.medical_md_url")
         web[url] = http_response(page("Medical", "<p>Criminal history records check. Criminal history.</p>"))
         self.assertOutcome(run(FakeWeb(web), url, [rule, board]), cl.CONTENT_MISMATCH)
-        elsewhere = "https://www.ncleg.gov/x"
-        web[elsewhere] = web[url]
-        nc = cl.Reference("NC", "prestart_checks.2.official_url", "criminal_background")
-        self.assertOutcome(run(FakeWeb(web), elsewhere, [nc]), cl.CONTENT_MISMATCH)
+        nc, ri = (cl.Reference(state, "prestart_checks.2.official_url", "criminal_background") for state in ("NC", "RI"))
+        for elsewhere, reference, outcome in (
+            ("https://www.ncdhhs.gov/x", nc, cl.CONTENT_MISMATCH),  # nothing in this name says who controls it
+            ("https://www.ncleg.gov/x", nc, cl.OK),  # a legislature listed by name
+            ("https://webserver.rilegislature.gov/x", ri, cl.OK),
+            ("https://www.ncleg.gov/x", ri, cl.BLOCKED),
+            ("https://ncleg.example.gov/x", nc, cl.CONTENT_MISMATCH),
+        ):
+            with self.subTest(host=elsewhere, state=reference.state):
+                web[elsewhere] = web[url]
+                self.assertOutcome(run(FakeWeb(web), elsewhere, [reference]), outcome)
+        board = cl.Reference("NC", "boards.medical_md_url")
+        self.assertOutcome(run(FakeWeb(web), "https://www.ncleg.gov/x", [board]), cl.CONTENT_MISMATCH)
+
+    def test_minnesota_calls_a_background_check_a_background_study(self):
+        url = "https://www.revisor.mn.gov/statutes/cite/144.057"
+        rule = cl.Reference("MN", "prestart_checks.1.official_url", "criminal_background")
+        for text, outcome in (("Background studies on licensees. A background study is required.", cl.OK),
+                              ("A study of licensees is required. The study is public.", cl.CONTENT_MISMATCH)):
+            with self.subTest(text=text):
+                web = {url: http_response(page("Minnesota Statutes", f"<p>Minnesota. {text}</p>"))}
+                self.assertOutcome(run(FakeWeb(web), url, [rule]), outcome)
 
     def test_the_kind_beside_a_link_sets_its_subject(self):
         body = page("North Carolina statutes", "<p>Criminal history record check with fingerprints and criminal history</p>")
@@ -1466,6 +1484,19 @@ class DataFileTests(unittest.TestCase):
                          ["boards.nursing_bon_url", "boards.cna_registry_url", "boards.medical_md_url"])
         self.assertNotIn("<img", text)
         self.assertNotIn("](http", text)
+
+    def test_a_page_that_does_not_match_is_quoted(self):
+        words = "Bureau of Licensing. " + "Forms and fees. " * 100
+        web = FakeWeb({NC_URL: http_response(page("Welcome", f"<p>::add-mask::x ##[error]y {words}</p>"))})
+        data = data_file(dict.fromkeys(("nursing_bon_url", "cna_registry_url", "medical_md_url"), NC_URL))
+        _, report, _ = self.main(data, "--only", "NC", transport=web)
+        self.assertEqual(report["results"][0]["outcome"], cl.CONTENT_MISMATCH)
+        self.assertIn("Bureau of Licensing. Forms and fees.", self.console)
+        self.assertEqual(len(report["results"][0]["excerpt"]), cl.EXCERPT_CHARS)
+        self.assertNotIn("::", self.console)
+        self.assertNotIn("##[", self.console)
+        # A page that matches is not quoted.
+        self.assertEqual(judge(OFFICIAL).excerpt, "")
 
     def test_page_titles_cannot_issue_ci_commands(self):
         web = FakeWeb({NC_URL: http_response(page("Page not found\n::add-mask::x ##[error]y", ""))})

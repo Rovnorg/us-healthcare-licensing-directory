@@ -182,6 +182,19 @@ class RefreshTests(PageTestCase):
                                     for address in ("https://login.nc.gov/timeout", "/timeout")])
         self.assertOutcomes(cl.CONTENT_MISMATCH, [page("Welcome", "<p>Hello</p>", '<meta http-equiv="refresh" content="60; url=/x">')])
 
+    def test_a_script_left_over_from_testing_names_no_other_site(self):
+        local = '<script>if (test) { location.href = "http://localhost:4502/home" }</script>'
+        result, = self.assertOutcomes(cl.OK, [with_text(local)])
+        self.assertIn("localhost", " ".join(result.notes))
+        self.assertOutcomes(cl.BLOCKED, [
+            with_text(local.replace("localhost:4502", "localhost.example-ads.com")),
+            with_text(local.replace("localhost:4502", "localhost@evil.example-ads.com")),
+            with_text(local + f'<script>location.href = "{EVIL}"</script>'),
+            with_head('<meta http-equiv="refresh" content="1200; url=http://localhost/">'),
+        ])
+        # The page itself is still judged.
+        self.assertOutcomes(cl.CONTENT_MISMATCH, [page("Welcome", f"<p>Hello</p>{local}")])
+
     def test_the_refresh_a_browser_would_follow(self):
         def meta(value):
             return f'<meta http-equiv="refresh" content="{value}">'

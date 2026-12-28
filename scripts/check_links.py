@@ -96,6 +96,7 @@ MAX_PAGE_TEXT = 3_000_000  # characters searched in each part of a page
 PARSE_SECONDS = 15.0  # CPU time to parse one page, and to search it
 SHORT_PAGE_CHARS = 1500
 EMPTY_PAGE_CHARS = 200
+EXCERPT_CHARS = 700  # how much of a page that does not match is quoted in the log and the report
 CONFIRMATION_DAYS = 180  # how long a person's dated confirmation counts
 
 # Outcome classes.
@@ -182,6 +183,7 @@ REGISTRY_CHECK_TERMS = (
 BACKGROUND_CHECK_TERMS = (
     "background check", "background checks", "criminal history", "criminal record", "criminal records",
     "criminal background", "fingerprint", "fingerprints", "conviction", "convictions", "convicted",
+    "background study", "background studies",  # the name in Minnesota law
 )
 CONVICTION_TERMS = ("conviction", "convictions", "convicted", "criminal record", "criminal history", "arrest")
 
@@ -227,6 +229,8 @@ COMBINED_BOARDS = {
 # state itself controls, such as mgaleg.maryland.gov, identifies the jurisdiction.
 # Board and registry links get no such allowance: the page must name the state.
 LEGAL_SOURCE_FIELDS = ("prestart_checks.", "renewal_rules.", "np_source_url")
+# Legislatures whose .gov name does not hold the plain name or abbreviation of the state.
+LEGISLATURES = {"azleg": "AZ", "ncleg": "NC", "rilegislature": "RI"}
 
 # Page signals ---------------------------------------------------------------
 
@@ -2636,6 +2640,8 @@ def host_owner(host):
         return None
     if labels[-2].upper() in STATE_NAMES:
         return labels[-2].upper()
+    if labels[-2] in LEGISLATURES:
+        return LEGISLATURES[labels[-2]]
     names = {name.casefold().replace(" ", ""): state for state, name in STATE_NAMES.items()}
     return names.get(labels[-2])
 
@@ -2729,6 +2735,7 @@ class Result:
     final_url: str | None = None
     redirects: list = dataclasses.field(default_factory=list)
     title: str = ""
+    excerpt: str = ""  # the first words a visitor sees, kept only when they do not match
     evidence: list = dataclasses.field(default_factory=list)
     attempts: int = 0
     seconds: float = 0.0
@@ -2777,6 +2784,7 @@ class Result:
             "final_url": self.final_url,
             "redirects": self.redirects,
             "title": self.title,
+            "excerpt": self.excerpt,
             "evidence": self.evidence,
             "document_sha256": self.sha256,
             "waf_declared": self.waf_declared,
@@ -2869,7 +2877,7 @@ class Checker:
     def _follow(self, result):
         """Request the link, vetting every hop, then judge the page it ends on."""
         url = result.url
-        result.notes = []  # a second attempt starts over
+        result.notes, result.excerpt = [], ""  # a second attempt starts over
         seen = set()
         time_left = self.url_timeout
         while True:
@@ -2975,6 +2983,9 @@ class Checker:
             host = off_policy(address)
             if host and why.startswith("a script") and self._is_helper(address, page.base, host):
                 notes.append(f"{why} {host}")
+            elif host == "localhost" and why.startswith("a script"):
+                # A leftover from testing. It names the visitor's own computer, never another site.
+                notes.append(f"{why} localhost")
             elif host:
                 found.setdefault(host, f"{why} {host}, which is off policy")
         notes += [f"a large frame shows {host}, which is not a listed host" for host in map(off_policy, page.tall_frames) if host]
@@ -3051,6 +3062,7 @@ class Checker:
             return settle(CONTENT_MISMATCH, f"{foreign:.0%} of the letters on the page are not Latin")
         result.evidence = found
         if missing:
+            result.excerpt = clean(page.visible.cased[1])[:EXCERPT_CHARS]
             hint = cause = ""
             if not response.is_page:
                 text = "The PDF is locked, so its text could not be read" if page.locked else (
@@ -3326,6 +3338,8 @@ def main(argv=None, transport=None):
             flag = "FAIL" if result.fails(args.strict) else "note"
             users = ", ".join(str(r) for r in result.references[:3])
             print(f"{flag} {result.outcome} {console_safe(result.url)} [{users}] {console_safe(result.detail)}", file=log)
+            if result.excerpt:
+                print(f"     title: {console_safe(result.title)} | text: {console_safe(result.excerpt)}", file=log)
     for url in report["needs_waf_declaration"]:
         print(f"note needs a waf_gated_urls declaration: {console_safe(url)}", file=log)
     for warning in report["policy_warnings"]:
