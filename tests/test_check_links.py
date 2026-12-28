@@ -1512,6 +1512,15 @@ class DataFileTests(unittest.TestCase):
         # A page that matches is not quoted.
         self.assertEqual(judge(OFFICIAL).excerpt, "")
 
+    def test_a_server_fault_sent_as_a_page_gets_one_more_try(self):
+        fault = http_response(page("Error", "<p>Sorry, something went wrong</p><p>An unexpected error has occurred.</p>"))
+        for answers, outcome in (([fault, http_response(OFFICIAL)], cl.OK), ([fault, fault], cl.CONTENT_MISMATCH)):
+            with self.subTest(outcome=outcome):
+                result = run(FakeWeb({NC_URL: answers}))
+                self.assertEqual((result.outcome, result.attempts), (outcome, 2))
+        wrong = run(FakeWeb({NC_URL: [http_response(page("Welcome", "<p>Forms and fees.</p>")), http_response(OFFICIAL)]}))
+        self.assertEqual((wrong.outcome, wrong.attempts), (cl.CONTENT_MISMATCH, 1))
+
     def test_an_error_page_is_quoted_with_the_server_that_sent_it(self):
         answer = http_response(page("Not found", "<p>::add-mask::x The page moved.</p>"), 404, {"Server": "edge ::warning::"})
         data = data_file(dict.fromkeys(("nursing_bon_url", "cna_registry_url", "medical_md_url"), NC_URL))

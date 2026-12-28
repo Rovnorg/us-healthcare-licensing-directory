@@ -5548,9 +5548,9 @@
         }
       ],
       "rovn_guide_urls": {
-        "buyer_hub": "https://rovn.to/north-carolina/hiring-and-credentialing",
-        "cna_registry": "https://rovn.to/north-carolina/cna-registry",
-        "rn_verification": "https://rovn.to/north-carolina/rn-license-verification",
+        "buyer_hub": null,
+        "cna_registry": null,
+        "rn_verification": null,
         "physician_and_app": "https://rovn.to/north-carolina/physician-and-app-licensing"
       }
     },
@@ -6930,16 +6930,16 @@
       "data_status": "reviewed",
       "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
-        "nursing_bon_url": "https://nursing.ohio.gov/licensing-and-certification/renewal-schedule",
+        "nursing_bon_url": "https://codes.ohio.gov/ohio-revised-code/chapter-4723",
         "nursys_participating": true,
         "cna_registry_url": "https://nurseaideregistry.odh.ohio.gov/Public/PublicNurseAideSearch",
         "cna_portal_dedicated": true,
-        "medical_md_url": "https://med.ohio.gov/about-the-board",
-        "osteopathic_do_url": "https://med.ohio.gov/help-center/look-up-a-license/license-lookup",
-        "pa_board_url": "https://med.ohio.gov/apply-and-renew/licenses-and-certifications/04-physician-assistant-(pa)",
+        "medical_md_url": "https://codes.ohio.gov/ohio-revised-code/chapter-4731",
+        "osteopathic_do_url": "https://codes.ohio.gov/ohio-revised-code/chapter-4731",
+        "pa_board_url": "https://codes.ohio.gov/ohio-revised-code/chapter-4730",
         "link_review": {
           "nursing_bon_url": {
-            "status": "indexed_official",
+            "status": "unconfirmed",
             "reviewed_on": "2026-12-28"
           },
           "cna_registry_url": {
@@ -6947,15 +6947,15 @@
             "reviewed_on": "2026-12-25"
           },
           "medical_md_url": {
-            "status": "indexed_official",
+            "status": "unconfirmed",
             "reviewed_on": "2026-12-28"
           },
           "osteopathic_do_url": {
-            "status": "indexed_official",
+            "status": "unconfirmed",
             "reviewed_on": "2026-12-28"
           },
           "pa_board_url": {
-            "status": "indexed_official",
+            "status": "unconfirmed",
             "reviewed_on": "2026-12-28"
           }
         }
@@ -6966,14 +6966,7 @@
         "guidance_urls": [
           "https://codes.ohio.gov/ohio-administrative-code/rule-3701-17-07.3"
         ],
-        "related_lookups": [
-          {
-            "credential": "RN, LPN and APRN",
-            "agency": "Ohio Board of Nursing, through the state eLicense system",
-            "url": "https://elicense.ohio.gov/oh_verifylicense?board=Nursing+Board&firstName=&lastName=&licenseNumber=&searchType=individual",
-            "note": "Nurse licenses, not nurse aides. The Ohio Department of Health runs the nurse aide registry."
-          }
-        ]
+        "related_lookups": []
       },
       "renewal_rules": {
         "MD": {

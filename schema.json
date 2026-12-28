@@ -401,22 +401,35 @@
           ],
           "properties": {
             "buyer_hub": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "pattern": "^https://[^\\s]+$"
             },
             "cna_registry": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "pattern": "^https://[^\\s]+$"
             },
             "rn_verification": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "pattern": "^https://[^\\s]+$"
             },
             "physician_and_app": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "pattern": "^https://[^\\s]+$"
             }
-          }
+          },
+          "description": "The publisher's own guide pages, not a source. null while a page is being corrected."
         }
       }
     },
@@ -564,7 +577,7 @@
             "live_confirmed",
             "waf_gated"
           ],
-          "description": "indexed_official: seen as an official page in a search index. unconfirmed: right agency, but the exact page was not seen or the page is not a lookup. live_confirmed: the live page named the state and the subject. waf_gated: the site refuses automated requests; nothing was bypassed."
+          "description": "indexed_official: seen as an official page in a search index. unconfirmed: right agency, but the exact page was not seen, the page is not a lookup, or the page is not the board's own site. live_confirmed: the live page named the state and the subject. waf_gated: the site refuses automated requests; nothing was bypassed."
         },
         "reviewed_on": {
           "type": "string",

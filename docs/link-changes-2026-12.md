@@ -1,6 +1,6 @@
 # Link changes, December 2026
 
-98 of 255 board links were replaced.
+102 of 255 board links were replaced.
 
 | Reason | Links |
 |---|---:|
@@ -8,6 +8,7 @@
 | Wrong agency or wrong page | 37 |
 | The page moved | 41 |
 | A more specific page or a government host | 19 |
+| The board site answers the checker with HTTP 404 on every page | 4 |
 
 Evidence came from official pages in a search index. The live check in `scripts/check_links.py` is what confirms that a page still answers with the right content. It first ran on December 28, 2026, and [the last section](#what-the-first-live-runs-caught) lists what it caught.
 
@@ -129,9 +130,22 @@ Evidence came from official pages in a search index. The live check in `scripts/
 | Oregon | Nurse aide registry | `https://www.oregon.gov/osbn/` | https://osbn.boardsofnursing.org/licenselookup |
 | Vermont | Nurse aide registry | `https://sos.vermont.gov/nursing/` | https://sos.vermont.gov/opr/find-a-professional |
 
+## The board site answers the checker with HTTP 404 on every page
+
+Both Ohio board sites answered HTTP 404 on December 28, 2026, on the home page and on every inner page tried. A search index shows both in use in 2026, so they may refuse automated readers. The links go to the law that governs each board until a person can confirm the sites.
+
+| State | Link | Old | New |
+|---|---|---|---|
+| Ohio | Nursing board | `https://nursing.ohio.gov/` | https://codes.ohio.gov/ohio-revised-code/chapter-4723 |
+| Ohio | Medical board | `https://med.ohio.gov/` | https://codes.ohio.gov/ohio-revised-code/chapter-4731 |
+| Ohio | Osteopathic board | `https://med.ohio.gov/` | https://codes.ohio.gov/ohio-revised-code/chapter-4731 |
+| Ohio | Physician assistant board | `https://med.ohio.gov/` | https://codes.ohio.gov/ohio-revised-code/chapter-4730 |
+
 ## North Carolina
 
 The old address `www.ncnar.org` is a former registry domain. The search index shows gambling and app download pages under it, mixed with old state pages. It is on the permanent denylist in the link checker, subdomains included.
+
+Three of the publisher's own North Carolina guide pages still name the former address, so `rovn_guide_urls` is `null` for them until the pages are corrected.
 
 Two state addresses serve the same lookup, `ncnarforms.ncdhhs.gov` and `ncnar.ncdhhs.gov`. The first is the main link and the second is in `nurse_aide_registry.lookup_url`.
 
@@ -166,6 +180,8 @@ The first live runs, on December 28, 2026, requested 812 links. These failed the
 | New Jersey | DO renewal | `https://www.njconsumeraffairs.gov/documents/licenseprocess/bme-licensing-august-2017.pdf` | HTTP 404 |
 | New Jersey | Home health aide check | `https://www.njconsumeraffairs.gov/hhh` | Does not mention background checks |
 | New Jersey | NP and CRNA renewal | `https://www.njconsumeraffairs.gov/renewals/Pages/Nurse.aspx` | HTTP 404 |
+| Ohio | Nursing board | `https://nursing.ohio.gov/` | HTTP 404 |
+| Ohio | Medical, osteopathic and PA boards | `https://med.ohio.gov/` | HTTP 404 |
 | Oklahoma | Community services worker rule | `https://oklahoma.gov/okdhs/library/policy/current/oac-340/chapter-100/subchapter-3/parts-3/pre-employment-screening-for-community-services-workers.html` | HTTP 404 |
 | Pennsylvania | Nurse aide registry | `https://www.credentia.com/test-takers/pa` | Redirect drops from https to http |
 | Texas | Criminal history rule | `https://statutes.capitol.texas.gov/Docs/HS/htm/HS.250.htm` | Needs JavaScript, statute text not sent |

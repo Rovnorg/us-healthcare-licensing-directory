@@ -374,6 +374,8 @@ SOFT_404_BODY = re.compile(
     r".{0,60}\b(?:not be found|cannot be found|not found|no longer|does not exist|doesn't exist|removed|moved|unavailable)\b"
     r"|\b(?:404 error|error 404|http 404)\b"
 )
+# SharePoint sends this with HTTP 200 when its own server fails. It often clears at once.
+SERVER_FAULT = re.compile(r"\bsorry, something went wrong\b.{0,20}\ban unexpected error has occurred\b", re.I)
 SOFT_404_PATH = re.compile(r"(?:^|/)(?:404|page-?not-?found(?:error)?|not-?found|error-?404)(?:\.[a-z]{2,5})?/?$", re.I)
 
 # (vendor, phrase). Phrases are matched in the title, visible text and noscript text.
@@ -2849,7 +2851,8 @@ class Checker:
                 if self.run_deadline is not None and time.monotonic() > self.run_deadline:
                     raise CheckError(NOT_CHECKED, "the run time budget was used up")
                 self._follow(result)
-                break
+                if not (result.outcome == CONTENT_MISMATCH and SERVER_FAULT.search(result.excerpt)):
+                    break  # a page that reports a server fault gets a second look, then fails like any other
             except CheckError as exc:
                 result.outcome, result.detail, result.permanent = exc.outcome, exc.detail, exc.permanent
                 result.cause = exc.cause

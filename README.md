@@ -57,7 +57,7 @@ The same data answers questions in Claude, ChatGPT, Cursor and other assistants 
 | `compacts` | Nurse (`nlc`), physician (`imlc`) and physical therapy (`pt_compact`) compact status |
 | `np_*` | Nurse practitioner practice authority, statute, transition hours and source |
 | `prestart_checks` | Checks some employers must do before a start, with who they apply to |
-| `rovn_guide_urls` | Rōvn's own guide pages for the state. They are not a source |
+| `rovn_guide_urls` | Rōvn's own guide pages for the state. They are not a source. Three are `null` for North Carolina until those pages stop naming the registry's former address |
 
 ## How sure is each value
 
@@ -77,8 +77,8 @@ Read the status before you rely on a value. These are the counts in the December
 |---|---|---:|
 | `live_confirmed` | The live page named the state and the subject. | 0 |
 | `waf_gated` | The site refuses automated requests. Nothing was bypassed. | 0 |
-| `indexed_official` | Seen as an official page in a search index, not opened by a reviewer. | 241 |
-| `unconfirmed` | The exact page was not seen, or it is not a lookup (Georgia, Utah). | 14 |
+| `indexed_official` | Seen as an official page in a search index, not opened by a reviewer. | 237 |
+| `unconfirmed` | The exact page was not seen, it is not a lookup (Georgia, Utah), or it is not the board's own site (Ohio). | 18 |
 
 **Pre-start checks** carry `confidence`.
 
@@ -104,6 +104,7 @@ The December 2026 review read official text through a search index. It is not le
 - **Nursys is not the compact.** `nursys_participating` says the board shares license data with Nursys.
 - **A nurse aide registry is usually not run by the nursing board.** `nurse_aide_registry.agency` names who runs it.
 - **North Carolina keeps three separate records.** Nurse Aide I sits with the state health department. Nurse Aide II and RN or LPN licenses sit with the Board of Nursing. See `nurse_aide_registry.related_lookups`.
+- **Ohio's board links go to the law that governs each board.** Both board sites, `nursing.ohio.gov` and `med.ohio.gov`, answer "page not found" to the automated check on every address, so no link there can be checked. A search index shows both in use in 2026. Open them in a browser.
 - **Georgia and Utah have no confirmed lookup.** Their nurse aide links are state pages, not search pages, so `cna_portal_dedicated` is false for both. New Hampshire's lookup page was seen, but an undated state notice says its search is unavailable, so check it by phone if it does not answer.
 - **A pre-start check may cover only some employers.** Read `applies_to`.
 
