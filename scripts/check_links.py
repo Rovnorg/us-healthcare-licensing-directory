@@ -2737,7 +2737,7 @@ class Result:
     final_url: str | None = None
     redirects: list = dataclasses.field(default_factory=list)
     title: str = ""
-    excerpt: str = ""  # the first words a visitor sees, kept only when they do not match
+    excerpt: str = ""  # the first words a visitor sees, kept for a mismatch or an error page
     evidence: list = dataclasses.field(default_factory=list)
     attempts: int = 0
     seconds: float = 0.0
@@ -3041,7 +3041,10 @@ class Checker:
         if vendor:
             return settle(WAF_GATED, f"refused by a firewall or challenge page ({vendor}), HTTP {response.status}")
         if response.status != 200:
-            return settle(HTTP_ERROR, f"HTTP {response.status}")
+            # Some sites answer 404 to a program and 200 to a person. The words and the server help to tell.
+            result.excerpt = clean(page.visible.cased[1])[:EXCERPT_CHARS] if page else ""
+            server = console_safe(response.headers.get("server") or "not named")[:40]
+            return settle(HTTP_ERROR, f"HTTP {response.status}, server {server}")
         if not response.is_page:
             result.sha256 = hashlib.sha256(response.body).hexdigest()
             pin = self.policy.documents.get(result.url)
@@ -3340,7 +3343,7 @@ def main(argv=None, transport=None):
             flag = "FAIL" if result.fails(args.strict) else "note"
             users = ", ".join(str(r) for r in result.references[:3])
             print(f"{flag} {result.outcome} {console_safe(result.url)} [{users}] {console_safe(result.detail)}", file=log)
-            if result.excerpt:
+            if result.excerpt or (result.title and result.outcome == HTTP_ERROR):
                 print(f"     title: {console_safe(result.title)} | text: {console_safe(result.excerpt)}", file=log)
     for url in report["needs_waf_declaration"]:
         print(f"note needs a waf_gated_urls declaration: {console_safe(url)}", file=log)

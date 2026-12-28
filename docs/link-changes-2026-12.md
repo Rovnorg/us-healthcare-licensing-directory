@@ -1,12 +1,12 @@
 # Link changes, December 2026
 
-102 of 255 board links were replaced.
+98 of 255 board links were replaced.
 
 | Reason | Links |
 |---|---:|
 | Hijacked domain | 1 |
 | Wrong agency or wrong page | 37 |
-| The page moved | 45 |
+| The page moved | 41 |
 | A more specific page or a government host | 19 |
 
 Evidence came from official pages in a search index. The live check in `scripts/check_links.py` is what confirms that a page still answers with the right content. It first ran on December 28, 2026, and [the last section](#what-the-first-live-run-caught) lists what it caught.
@@ -79,10 +79,6 @@ Evidence came from official pages in a search index. The live check in `scripts/
 | Oklahoma | Medical board | `https://www.okmedicalboard.org/` | https://oklahoma.gov/medicalboard.html |
 | Oklahoma | Osteopathic board | `https://www.ok.gov/osboe/` | https://oklahoma.gov/osboe.html |
 | Oklahoma | Physician assistant board | `https://www.okmedicalboard.org/` | https://oklahoma.gov/medicalboard/professionals/professions/physician-assistant.html |
-| Ohio | Nursing board | `https://nursing.ohio.gov/` | https://nursing.ohio.gov/home |
-| Ohio | Medical board | `https://med.ohio.gov/` | https://med.ohio.gov/about-the-board/agency-mission-and-goals |
-| Ohio | Osteopathic board | `https://med.ohio.gov/` | https://med.ohio.gov/about-the-board/agency-mission-and-goals |
-| Ohio | Physician assistant board | `https://med.ohio.gov/` | https://med.ohio.gov/about-the-board/agency-mission-and-goals |
 | Pennsylvania | Nurse aide registry | `https://www.credentia.com/test-takers/pa` | https://credentia.com/test-takers/pa/ |
 | Pennsylvania | Nursing board | `https://www.dos.pa.gov/ProfessionalLicensing/BoardsCommissions/Nursing/` | https://www.pa.gov/agencies/dos/department-and-offices/bpoa/boards-commissions/nursing |
 | Pennsylvania | Medical board | `https://www.dos.pa.gov/ProfessionalLicensing/BoardsCommissions/Medicine/` | https://www.pa.gov/agencies/dos/department-and-offices/bpoa/boards-commissions/medicine |
@@ -164,8 +160,6 @@ The first live run opened 812 links on December 28, 2026. These pages were gone 
 | New Hampshire | Nurse aide registry | `https://nhlicenses.nh.gov/Verification/` | The name no longer resolves |
 | New Jersey | DO renewal | `https://www.njconsumeraffairs.gov/documents/licenseprocess/bme-licensing-august-2017.pdf` | HTTP 404 |
 | New Jersey | NP and CRNA renewal | `https://www.njconsumeraffairs.gov/renewals/Pages/Nurse.aspx` | HTTP 404 |
-| Ohio | Nursing board | `https://nursing.ohio.gov/` | HTTP 404 |
-| Ohio | Medical, osteopathic and PA boards | `https://med.ohio.gov/` | HTTP 404 |
 | Oklahoma | Community services worker rule | `https://oklahoma.gov/okdhs/library/policy/current/oac-340/chapter-100/subchapter-3/parts-3/pre-employment-screening-for-community-services-workers.html` | HTTP 404 |
 | Pennsylvania | Nurse aide registry | `https://www.credentia.com/test-takers/pa` | Redirect drops from https to http |
 | Texas | Criminal history rule | `https://statutes.capitol.texas.gov/Docs/HS/htm/HS.250.htm` | Needs JavaScript, statute text not sent |

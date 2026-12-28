@@ -1512,6 +1512,17 @@ class DataFileTests(unittest.TestCase):
         # A page that matches is not quoted.
         self.assertEqual(judge(OFFICIAL).excerpt, "")
 
+    def test_an_error_page_is_quoted_with_the_server_that_sent_it(self):
+        answer = http_response(page("Not found", "<p>::add-mask::x The page moved.</p>"), 404, {"Server": "edge ::warning::"})
+        data = data_file(dict.fromkeys(("nursing_bon_url", "cna_registry_url", "medical_md_url"), NC_URL))
+        _, report, _ = self.main(data, "--only", "NC", transport=FakeWeb({NC_URL: answer}))
+        self.assertEqual(report["results"][0]["outcome"], cl.HTTP_ERROR)
+        self.assertIn("title: Not found | text: : :add-mask: :x The page moved.", self.console)
+        self.assertIn("HTTP 404, server edge", self.console)
+        self.assertNotIn("::", self.console)
+        silent = run(FakeWeb({NC_URL: http_response("", 404)}))
+        self.assertEqual((silent.outcome, silent.detail, silent.excerpt), (cl.HTTP_ERROR, "HTTP 404, server not named", ""))
+
     def test_page_titles_cannot_issue_ci_commands(self):
         web = FakeWeb({NC_URL: http_response(page("Page not found\n::add-mask::x ##[error]y", ""))})
         self.main(data_file(dict.fromkeys(("nursing_bon_url", "cna_registry_url", "medical_md_url"), NC_URL)),

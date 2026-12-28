@@ -6200,8 +6200,8 @@
           "ce_basis": "fixed_hours",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 160,
-          "provenance_note": "N.J.A.C. 13:37-5.3 and 7.8 require 30 contact hours every two years plus what the national certifying agency asks for. The link is a 2017 Board notice that quotes both rules. An APN using the joint protocol exemption in P.L. 2026, c.6 must complete 10 contact hours in pharmacology each biennial period. The $160 fee comes from a Board rule adopted June 16, 2008, and no 2025 or 2026 fee table was seen.",
-          "source_url": "https://www.njconsumeraffairs.gov/Proposals/Pages/09052017-Nursing-proposl.aspx",
+          "provenance_note": "N.J.A.C. 13:37-5.3 and 7.8 require 30 contact hours every two years plus what the national certifying agency asks for. The link is the Board rule adopted June 16, 2008. It ties APN renewal to both and lists the $160 fee. An APN using the joint protocol exemption in P.L. 2026, c.6 must complete 10 contact hours in pharmacology each biennial period. No 2025 or 2026 fee table was seen.",
+          "source_url": "https://www.njconsumeraffairs.gov/Adoptions/nurado_061608.pdf",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "one_reader",
@@ -6248,8 +6248,8 @@
           "ce_basis": "fixed_hours",
           "ce_broker_mandated": false,
           "estimated_fee_usd": 160,
-          "provenance_note": "New Jersey treats nurse anesthetists as APNs, so the APN rule of 30 contact hours every two years plus national certification requirements applies; no separate CRNA renewal text was seen. The link is a 2017 Board notice that quotes the APN rule. The $160 APN fee comes from a Board rule adopted June 16, 2008, and no 2025 or 2026 fee table was seen.",
-          "source_url": "https://www.njconsumeraffairs.gov/Proposals/Pages/09052017-Nursing-proposl.aspx",
+          "provenance_note": "New Jersey treats nurse anesthetists as APNs, so the APN rule of 30 contact hours every two years plus national certification requirements applies; no separate CRNA renewal text was seen. The link is the Board rule adopted June 16, 2008. It ties APN renewal to both and lists the $160 fee. No 2025 or 2026 fee table was seen.",
+          "source_url": "https://www.njconsumeraffairs.gov/Adoptions/nurado_061608.pdf",
           "field_status": {
             "cycle_months": "one_reader",
             "required_hours": "one_reader",
@@ -6301,7 +6301,7 @@
           "agency": "New Jersey Board of Nursing",
           "applies_to": "Applicants for homemaker-home health aide certification and the home care agencies that employ them",
           "summary": "The Board may not issue a homemaker-home health aide certification, other than conditionally, until a criminal history record background check is completed. An indexed copy of the Board's page says it has eliminated conditional certification, but the adopted rule was not seen.",
-          "official_url": "https://www.njconsumeraffairs.gov/hhh/Pages/General-Questions.aspx",
+          "official_url": "https://pub.njleg.gov/bills/2000/PL00/20_.PDF",
           "confidence": "secondary_source_only"
         },
         {
@@ -6930,13 +6930,13 @@
       "data_status": "reviewed",
       "last_reviewed_utc": "2026-12-28T00:00:00Z",
       "boards": {
-        "nursing_bon_url": "https://nursing.ohio.gov/home",
+        "nursing_bon_url": "https://nursing.ohio.gov/",
         "nursys_participating": true,
         "cna_registry_url": "https://nurseaideregistry.odh.ohio.gov/Public/PublicNurseAideSearch",
         "cna_portal_dedicated": true,
-        "medical_md_url": "https://med.ohio.gov/about-the-board/agency-mission-and-goals",
-        "osteopathic_do_url": "https://med.ohio.gov/about-the-board/agency-mission-and-goals",
-        "pa_board_url": "https://med.ohio.gov/about-the-board/agency-mission-and-goals",
+        "medical_md_url": "https://med.ohio.gov/",
+        "osteopathic_do_url": "https://med.ohio.gov/",
+        "pa_board_url": "https://med.ohio.gov/",
         "link_review": {
           "nursing_bon_url": {
             "status": "indexed_official",
@@ -8896,8 +8896,8 @@
           "citation": "Utah Code 26B-2-239 and 26B-2-240; Utah Admin. Code R432-35",
           "agency": "Utah Department of Health and Human Services, Division of Licensing and Background Checks",
           "applies_to": "Covered individuals at nursing care, assisted living, hospice, home health and personal care agencies, small health care facilities, end stage renal disease facilities and long-term care hospitals",
-          "summary": "A covered provider may engage a covered individual only if that person is certified for direct patient access, with limited engagement allowed while an application is pending. Certification uses a fingerprint based criminal history check submitted through DACS. The provider list and the pending application rule come from the Utah Code, not from the linked page.",
-          "official_url": "https://dlbc.utah.gov/office-of-background-processing/program-staff/",
+          "summary": "A covered provider may engage a covered individual only if that person is certified for direct patient access, with limited engagement allowed while an application is pending. Certification uses a fingerprint based criminal history check submitted through DACS. The linked section covers the department's decision and the fingerprint check. The provider list and the pending application rule are in sections 26B-2-238 and 26B-2-239.",
+          "official_url": "https://le.utah.gov/xcode/Title26B/Chapter2/C26B-2-S240_2025050720250507.html",
           "confidence": "official_text_seen"
         },
         {
