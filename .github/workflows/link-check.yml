@@ -1,0 +1,136 @@
+name: link-check
+
+# A search index shows gambling pages under an old nurse aide registry domain. So
+# links are checked by what the page says, not by status code alone.
+
+on:
+  schedule:
+    - cron: "23 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Limit the live check to these jurisdictions, for example NC or NC,TN"
+        type: string
+        default: ""
+      strict:
+        description: "Fail on every outcome except ok"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "data/**"
+      - "scripts/**"
+      - "tests/**"
+      - "README.md"
+      - "schema.json"
+      - ".github/workflows/link-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    name: Validate data
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python scripts/validate.py
+
+  unit-tests:
+    name: Unit tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+
+  offline-policy:
+    name: Offline policy check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python scripts/check_links.py --offline-policy-check
+
+  live-links:
+    name: Live link check
+    # The address and content guards are proven before anything is contacted.
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # to download the report of the last run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the merge commit and the base it merges into
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Get the report of the last weekly run
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last="$(gh run list --workflow link-check.yml --event schedule --status completed --limit 1 --json databaseId --jq '.[0].databaseId')" || last=""
+          if [ -n "$last" ]; then
+            gh run download "$last" --name link-report --dir "$RUNNER_TEMP/last" || echo "No earlier report to compare with."
+          fi
+      - name: Check the links
+        env:
+          ONLY: ${{ inputs.only }}
+          STRICT: ${{ inputs.strict }}
+        run: |
+          args=(--json link-report.json --summary link-report.md)
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            # Only what this pull request changes. Links in other rows are not its author's to fix.
+            # When the base branch has no readable file, the checker says so and checks every link.
+            git show HEAD^1:data/jurisdictions_51.json > "$RUNNER_TEMP/base-data.json" || true
+            git show HEAD^1:scripts/link_policy.json > "$RUNNER_TEMP/base-policy.json" || true
+            args+=(--changed-from "$RUNNER_TEMP/base-data.json" --changed-policy-from "$RUNNER_TEMP/base-policy.json")
+          elif [ -f "$RUNNER_TEMP/last/link-report.json" ]; then
+            args+=(--previous "$RUNNER_TEMP/last/link-report.json")
+          fi
+          if [ -n "$ONLY" ]; then args+=("--only=$ONLY"); fi
+          if [ "$STRICT" = "true" ]; then args+=(--strict); fi
+          python scripts/check_links.py "${args[@]}"
+      - name: Show the report on the run page
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f link-report.md ]; then cat link-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Keep the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: link-report
+          path: |
+            link-report.json
+            link-report.md
+          if-no-files-found: warn
+          retention-days: 90
